@@ -20,6 +20,9 @@ def main():
     show.add_argument("--until",type=stamp)
     show.add_argument("--html",type=Path)
     show.add_argument("--json", type=Path, help="保存结构化结果")
+    graph = cmd.add_parser("graph", help="从工作库导出包含本体定义的 Turtle 证据图")
+    graph.add_argument("file", type=Path)
+    graph.add_argument("--until", type=stamp)
     args=parser.parse_args()
     args.db.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(args.db) as db:
@@ -37,6 +40,23 @@ def main():
                 return 1
             print(counts,*errors,sep="\n")
             return int(bool(errors))
+        if args.action == "graph":
+            try:
+                from src.graph.evidence import export_graph
+            except ModuleNotFoundError as err:
+                if err.name != "rdflib":
+                    raise
+                parser.error("导出证据图需要 RDFLib，请安装 requirements-graph.txt 中的依赖")
+            if args.file.suffix.lower() != ".ttl":
+                parser.error("请选择 .ttl 输出文件")
+            db.execute("BEGIN")
+            try:
+                result = export_graph(db, args.until, args.file)
+            except (OSError, ValueError) as err:
+                print(f"导出失败：{err}")
+                return 1
+            print(f"{args.file} · {len(result)} 条 RDF 三元组（含本体定义）")
+            return 0
         rows=records(db,args.until)
         if args.json:
             args.json.parent.mkdir(parents=True, exist_ok=True)

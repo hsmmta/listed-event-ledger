@@ -1,0 +1,375 @@
+@prefix : <urn:listed-event-ledger:ontology#> .
+@prefix data: <urn:listed-event-ledger:generated#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:listed-event-ledger:generated> a owl:Ontology ;
+    rdfs:label "工作库自动生成的证据图"@zh ;
+    rdfs:comment "披露截至 库内最新"@zh .
+
+:AmountCorrection a owl:Class ;
+    rdfs:label "公告金额更正"@zh ;
+    rdfs:comment "公司明确指出原公告并改写对应合同金额。"@zh ;
+    rdfs:subClassOf :Assessment .
+
+:CounterEvidence a owl:Class ;
+    rdfs:label "反证"@zh ;
+    rdfs:comment "同一事项的后披露说法质疑较早说法在当时的成立性。"@zh ;
+    rdfs:subClassOf :Assessment .
+
+:EarningsMatter a owl:Class ;
+    rdfs:label "业绩事项"@zh ;
+    rdfs:comment "按公司、报告期、指标跟踪预告、修正和实际披露。"@zh ;
+    rdfs:subClassOf :Matter .
+
+:SubsequentSigning a owl:Class ;
+    rdfs:label "后续签署"@zh ;
+    rdfs:comment "实际签署日晚于早先澄清所述时点。"@zh ;
+    rdfs:subClassOf :Assessment .
+
+:amount a owl:DatatypeProperty ;
+    rdfs:label "金额数值"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:decimal .
+
+:availableAt a owl:DatatypeProperty ;
+    rdfs:label "判断首次可用时间"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range xsd:dateTime .
+
+:basis a owl:ObjectProperty ;
+    rdfs:label "判断依据"@zh ;
+    rdfs:comment "新旧两端的原句均可定位。"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range :Excerpt .
+
+:body a owl:DatatypeProperty ;
+    rdfs:label "正文"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range xsd:string .
+
+:claimFrom a owl:ObjectProperty ;
+    rdfs:label "说法来自材料"@zh ;
+    rdfs:comment "可沿引用片段及片段所属材料推导。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Document ;
+    owl:propertyChainAxiom ( :citesExcerpt :excerptOf ) .
+
+:concerns a owl:ObjectProperty ;
+    rdfs:label "涉及事项"@zh ;
+    rdfs:comment "项目与主体有归属依据；归属不唯一时留待核。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Matter .
+
+:containsClaim a owl:ObjectProperty ;
+    rdfs:label "包含说法"@zh ;
+    rdfs:comment "材料正文能够定位该说法。"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range :Claim .
+
+:documentId a owl:DatatypeProperty ;
+    rdfs:label "材料编号"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range xsd:string .
+
+:end a owl:DatatypeProperty ;
+    rdfs:label "终点"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range xsd:nonNegativeInteger .
+
+:eventDay a owl:DatatypeProperty ;
+    rdfs:label "原文所述发生日"@zh ;
+    rdfs:comment "日粒度使用 YYYY-MM-DD，不补写时分。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:handledAt a owl:DatatypeProperty ;
+    rdfs:label "人工处理时间"@zh ;
+    rdfs:domain :HumanRevision ;
+    rdfs:range xsd:dateTime .
+
+:newClaim a owl:ObjectProperty ;
+    rdfs:label "依据的新说法"@zh ;
+    rdfs:comment "核验中新出现的说法。"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range :Claim .
+
+:originClaim a owl:ObjectProperty ;
+    rdfs:label "引用的上游说法"@zh ;
+    rdfs:comment "稿号、来源、引句和披露先后能够对应，记录直接上游。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Claim .
+
+:pendingReason a owl:DatatypeProperty ;
+    rdfs:label "待核原因"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:priorClaim a owl:ObjectProperty ;
+    rdfs:label "所对照的旧说法"@zh ;
+    rdfs:comment "对象及适用时点满足该类判断的规则。"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range :Claim .
+
+:publishedAt a owl:DatatypeProperty ;
+    rdfs:label "披露时间"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range xsd:dateTime .
+
+:publishedBy a owl:ObjectProperty ;
+    rdfs:label "由谁发布"@zh ;
+    rdfs:comment "依据材料来源字段。"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range :Publisher .
+
+:quotedText a owl:DatatypeProperty ;
+    rdfs:label "精确引句"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range xsd:string .
+
+:revisesExtraction a owl:ObjectProperty ;
+    rdfs:label "修订抽取"@zh ;
+    rdfs:comment "研究者能点回所修正说法的证据。"@zh ;
+    rdfs:domain :HumanRevision ;
+    rdfs:range :Claim .
+
+:ruleId a owl:DatatypeProperty ;
+    rdfs:label "判断规则"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range xsd:string .
+
+:start a owl:DatatypeProperty ;
+    rdfs:label "起点"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range xsd:nonNegativeInteger .
+
+:statedContractCode a owl:DatatypeProperty ;
+    rdfs:label "合同编号"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:tracksCompany a owl:ObjectProperty ;
+    rdfs:label "涉及公司"@zh ;
+    rdfs:comment "材料或归并依据能识别主体。"@zh ;
+    rdfs:domain :Matter ;
+    rdfs:range :Company .
+
+:unit a owl:DatatypeProperty ;
+    rdfs:label "金额单位"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+data:claim_1f39b97daa2993231f37f23a1095d7fd44c10e12e1c99c50eb83433ef2bdf7c1 a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E02 · 候选"@zh ;
+    :citesExcerpt data:excerpt_c073345ee9a831ec3bf7ee7c1ecea53e8ed52342fdfeb22ba7dc0de05144eee6 ;
+    :concerns data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 .
+
+data:claim_49063246d707fed6020470d7167ddec661e9468ffb4603a6e15c551a25b6bbac a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E05 · 否认或更正（待核范围）"@zh ;
+    :citesExcerpt data:excerpt_a3e3dfaabb2d1f81a6479ddd5d7a0ca35c55e7b15074bf754ca56f2f2e1b5bbc ;
+    :pendingReason "主体、对手或项目待核",
+        "否认或更正的作用范围待核" .
+
+data:claim_5107e919139ee264d5d55cd17c300940a05be586ef4e138ad66d4b3ad35893b8 a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E03 · 称已签约"@zh ;
+    :citesExcerpt data:excerpt_79a394cc981d1b03e84360753f76d4bb686ab33833bf95889eacd2f53a9e8611 ;
+    :concerns data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 ;
+    :eventDay "2026-11-19" .
+
+data:claim_824f800f165237872801d17b62c7fdb7af91d2362af11f409d47b7b4d2d2f3e1 a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E04 · 合同金额更正"@zh ;
+    :amount 608.0 ;
+    :citesExcerpt data:excerpt_ed16141423de393606b332f029135ae6847288848caeb5dd355086dde12ebc29 ;
+    :concerns data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 ;
+    :statedContractCode "PS-632" ;
+    :unit "万元" .
+
+data:claim_b359668b1596b36f268fce789e4069572672589e5e3eeceafb9a132ea6ca4f7e a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E02 · 尚未签约"@zh ;
+    :citesExcerpt data:excerpt_c073345ee9a831ec3bf7ee7c1ecea53e8ed52342fdfeb22ba7dc0de05144eee6 ;
+    :concerns data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 .
+
+data:claim_d590b74a35371df88879ca464d59223a33d9452db65d0fd4e97dcc111c78c37b a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E01 · 称已签约"@zh ;
+    :citesExcerpt data:excerpt_a2c0a527cf4481d0cfeaaa7e14c618cb5c9009c19cf466f838094fb019030664 ;
+    :concerns data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 .
+
+data:claim_fbecc123d77f15f4b069fca6e0e760db1ade071d57d17d0275d9fa25ca3e2212 a owl:NamedIndividual,
+        :Claim ;
+    rdfs:label "E03 · 合同金额"@zh ;
+    :amount 680.0 ;
+    :citesExcerpt data:excerpt_b760b2a3c8ce45e2b47889fb0dcd7b92964b87f9bb876869842f23eaafb78fc7 ;
+    :concerns data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 ;
+    :unit "万元" .
+
+data:doc_3073e5d0d9c8dbe6754a7329b4fb8e1a3d2a63f66977fc2003c3b4d53b094492 a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "E04 渚江公司公告"@zh ;
+    :body "本公司更正2026年11月19日公告：合同编号PS-632的合同金额由680万元更正为608万元。" ;
+    :containsClaim data:claim_824f800f165237872801d17b62c7fdb7af91d2362af11f409d47b7b4d2d2f3e1 ;
+    :documentId "E04" ;
+    :publishedAt "2026-11-20T16:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_76f219a947134ab30f3f89a6ed29dffa7cbd8904e24e71893e58fb5e546db886 .
+
+data:doc_71c2129ee631004d86a85fb2f6bbf5e80238413c74678aafc28253dd7f218fe4 a owl:NamedIndividual,
+        :Document,
+        :UnassignedDocument ;
+    rdfs:label "E05 渚江公司公告"@zh ;
+    :body "此前披露的部分项目金额需要更正，具体以进一步公告为准。" ;
+    :containsClaim data:claim_49063246d707fed6020470d7167ddec661e9468ffb4603a6e15c551a25b6bbac ;
+    :documentId "E05" ;
+    :publishedAt "2026-11-21T16:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_76f219a947134ab30f3f89a6ed29dffa7cbd8904e24e71893e58fb5e546db886 .
+
+data:doc_7bb7286b9d296b6d76be24df1bde52588b8f72e7243b2b8b47048dc9cc91128c a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "E02 渚江公司公告"@zh ;
+    :body "截至本公告披露时，公司为园区乙排水监测项目第一中标候选人，双方尚未签订正式合同。" ;
+    :containsClaim data:claim_1f39b97daa2993231f37f23a1095d7fd44c10e12e1c99c50eb83433ef2bdf7c1,
+        data:claim_b359668b1596b36f268fce789e4069572672589e5e3eeceafb9a132ea6ca4f7e ;
+    :documentId "E02" ;
+    :publishedAt "2026-11-18T16:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_76f219a947134ab30f3f89a6ed29dffa7cbd8904e24e71893e58fb5e546db886 .
+
+data:doc_dc53d1252dca7273efb9397f3486c6fc3b79562ec5d8edc55507cd9a1599f7d8 a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "E01 港务时报"@zh ;
+    :body "渚江公司已与园区乙签订排水监测项目合同。" ;
+    :containsClaim data:claim_d590b74a35371df88879ca464d59223a33d9452db65d0fd4e97dcc111c78c37b ;
+    :documentId "E01" ;
+    :publishedAt "2026-11-17T16:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_531e6fbfd23cd9495d968d949af17436314aa0ab78949c7b998252820e6f7f10 .
+
+data:excerpt_79a394cc981d1b03e84360753f76d4bb686ab33833bf95889eacd2f53a9e8611 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "E03 原文 [0, 54)"@zh ;
+    :end "54"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_17fd1602101a2d2dd12ba5ba26b822e6e7f86b49fd338f8ee0c9c8004f5a2b44 ;
+    :quotedText "公司于2026年11月19日与园区乙正式签署排水监测项目合同，合同编号为PS-632，合同金额为680万元。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:excerpt_a2c0a527cf4481d0cfeaaa7e14c618cb5c9009c19cf466f838094fb019030664 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "E01 原文 [0, 20)"@zh ;
+    :end "20"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_dc53d1252dca7273efb9397f3486c6fc3b79562ec5d8edc55507cd9a1599f7d8 ;
+    :quotedText "渚江公司已与园区乙签订排水监测项目合同。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:excerpt_a3e3dfaabb2d1f81a6479ddd5d7a0ca35c55e7b15074bf754ca56f2f2e1b5bbc a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "E05 原文 [0, 27)"@zh ;
+    :end "27"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_71c2129ee631004d86a85fb2f6bbf5e80238413c74678aafc28253dd7f218fe4 ;
+    :quotedText "此前披露的部分项目金额需要更正，具体以进一步公告为准。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:excerpt_b760b2a3c8ce45e2b47889fb0dcd7b92964b87f9bb876869842f23eaafb78fc7 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "E03 原文 [43, 53)"@zh ;
+    :end "53"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_17fd1602101a2d2dd12ba5ba26b822e6e7f86b49fd338f8ee0c9c8004f5a2b44 ;
+    :quotedText "合同金额为680万元" ;
+    :start "43"^^xsd:nonNegativeInteger .
+
+data:excerpt_ed16141423de393606b332f029135ae6847288848caeb5dd355086dde12ebc29 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "E04 原文 [0, 49)"@zh ;
+    :end "49"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_3073e5d0d9c8dbe6754a7329b4fb8e1a3d2a63f66977fc2003c3b4d53b094492 ;
+    :quotedText "本公司更正2026年11月19日公告：合同编号PS-632的合同金额由680万元更正为608万元。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:org_531e6fbfd23cd9495d968d949af17436314aa0ab78949c7b998252820e6f7f10 a owl:NamedIndividual,
+        :Publisher ;
+    rdfs:label "港务时报"@zh .
+
+:ContractMatter a owl:Class ;
+    rdfs:label "合同事项"@zh ;
+    rdfs:comment "跟踪合同的候选、签署与金额等进展。"@zh ;
+    rdfs:subClassOf :Matter .
+
+:UnassignedDocument a owl:Class ;
+    rdfs:label "未归属材料"@zh ;
+    rdfs:comment "在本次查询截面中，流水线未能确定所属事项的材料。"@zh ;
+    rdfs:subClassOf :Document .
+
+:citesExcerpt a owl:ObjectProperty ;
+    rdfs:label "引用片段"@zh ;
+    rdfs:comment "片段原文支持该说法的表述。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Excerpt .
+
+:excerptOf a owl:ObjectProperty ;
+    rdfs:label "片段所属材料"@zh ;
+    rdfs:comment "位置与原文切片一致。"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range :Document .
+
+data:doc_17fd1602101a2d2dd12ba5ba26b822e6e7f86b49fd338f8ee0c9c8004f5a2b44 a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "E03 渚江公司公告"@zh ;
+    :body "公司于2026年11月19日与园区乙正式签署排水监测项目合同，合同编号为PS-632，合同金额为680万元。" ;
+    :containsClaim data:claim_5107e919139ee264d5d55cd17c300940a05be586ef4e138ad66d4b3ad35893b8,
+        data:claim_fbecc123d77f15f4b069fca6e0e760db1ade071d57d17d0275d9fa25ca3e2212 ;
+    :documentId "E03" ;
+    :publishedAt "2026-11-19T16:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_76f219a947134ab30f3f89a6ed29dffa7cbd8904e24e71893e58fb5e546db886 .
+
+data:excerpt_c073345ee9a831ec3bf7ee7c1ecea53e8ed52342fdfeb22ba7dc0de05144eee6 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "E02 原文 [0, 40)"@zh ;
+    :end "40"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_7bb7286b9d296b6d76be24df1bde52588b8f72e7243b2b8b47048dc9cc91128c ;
+    :quotedText "截至本公告披露时，公司为园区乙排水监测项目第一中标候选人，双方尚未签订正式合同。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+:Company a owl:Class ;
+    rdfs:label "公司"@zh ;
+    rdfs:comment "研究所跟踪的公司；公司发布公告时也可作为发布者。"@zh .
+
+:HumanRevision a owl:Class ;
+    rdfs:label "人工修订"@zh ;
+    rdfs:comment "研究者对抽取值的修订，按处理时间生效。"@zh .
+
+:Publisher a owl:Class ;
+    rdfs:label "发布者"@zh ;
+    rdfs:comment "以自身名义发布材料的组织。"@zh .
+
+:Matter a owl:Class ;
+    rdfs:label "事项"@zh ;
+    rdfs:comment "可跨多次披露持续跟踪的业务事项。"@zh .
+
+data:org_76f219a947134ab30f3f89a6ed29dffa7cbd8904e24e71893e58fb5e546db886 a owl:NamedIndividual,
+        :Company,
+        :Publisher ;
+    rdfs:label "渚江公司"@zh .
+
+data:matter_7f69310454fa18b192c62f25a076ddab98213240348196cf36b8003134616a32 a owl:NamedIndividual,
+        :ContractMatter ;
+    rdfs:label "排水监测"@zh ;
+    :tracksCompany data:org_76f219a947134ab30f3f89a6ed29dffa7cbd8904e24e71893e58fb5e546db886 .
+
+:Assessment a owl:Class ;
+    rdfs:label "核验判断"@zh ;
+    rdfs:comment "带来源、目标、依据和生效时间的具体判断。"@zh .
+
+:Excerpt a owl:Class ;
+    rdfs:label "证据片段"@zh ;
+    rdfs:comment "一份材料中的连续原文片段，位置采用从零开始、左闭右开的字符区间。"@zh .
+
+:Document a owl:Class ;
+    rdfs:label "材料"@zh ;
+    rdfs:comment "具有独立编号及披露时间的原始材料。"@zh .
+
+:Claim a owl:Class ;
+    rdfs:label "说法"@zh ;
+    rdfs:comment "某份材料中可以单独核对的一项陈述。"@zh .

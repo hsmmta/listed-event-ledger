@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <urn:listed-event-ledger:ontology> a owl:Ontology ;
-    owl:versionInfo "V4.4" ; rdfs:label "上市公司事件证据本体"@zh .
+    owl:versionInfo "V4.5" ; rdfs:label "上市公司事件证据本体"@zh .
 
 :Company a owl:Class ; rdfs:label "公司"@zh ;
     rdfs:comment "研究所跟踪的公司；公司发布公告时也可作为发布者。"@zh .
@@ -14,6 +14,8 @@
     rdfs:comment "可跨多次披露持续跟踪的业务事项。"@zh .
 :Document a owl:Class ; rdfs:label "材料"@zh ;
     rdfs:comment "具有独立编号及披露时间的原始材料。"@zh .
+:UnassignedDocument a owl:Class ; rdfs:label "未归属材料"@zh ;
+    rdfs:subClassOf :Document ; rdfs:comment "在本次查询截面中，流水线未能确定所属事项的材料。"@zh .
 :Claim a owl:Class ; rdfs:label "说法"@zh ;
     rdfs:comment "某份材料中可以单独核对的一项陈述。"@zh .
 :Excerpt a owl:Class ; rdfs:label "证据片段"@zh ;
@@ -59,6 +61,8 @@
     rdfs:domain :HumanRevision ; rdfs:range :Claim ; rdfs:comment "研究者能点回所修正说法的证据。"@zh .
 :claimFrom owl:propertyChainAxiom ( :citesExcerpt :excerptOf ) .
 
+:documentId a owl:DatatypeProperty ; rdfs:label "材料编号"@zh ;
+    rdfs:domain :Document ; rdfs:range xsd:string .
 :publishedAt a owl:DatatypeProperty ; rdfs:label "披露时间"@zh ;
     rdfs:domain :Document ; rdfs:range xsd:dateTime .
 :body a owl:DatatypeProperty ; rdfs:label "正文"@zh ;

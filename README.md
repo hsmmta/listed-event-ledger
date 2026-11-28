@@ -20,6 +20,17 @@
 
 **V4.4 证据本体。** 在 Protégé 中用 File → Open 打开 [渚江合同示例](ontology/zhujiang.ttl)。同目录的 catalog 会自动载入[本体定义](ontology/ledger.ttl)。在 Classes 查看“说法”“证据片段”“核验判断”，在 Individuals by class 查看 R1、R2、R3 的新旧说法、两处引句和可用时间。E05 仅有范围待核的说法。启动 HermiT 后可检查“引用片段 → 片段所属材料”推导出的“说法来自材料”。业务判断为人工开发参考，历史网页仍使用现有规则。[逐条人工参考表](eval/expected/E01-E05-人工参考证据链.md)
 
+**V4.5 自动证据图。** 从 SQLite 按披露时点重建事项与说法，校验字符区间并导出含模式定义的独立 Turtle 文件。[打开渚江自动图](out/V4.5-zhujiang.ttl) · [验收结果与查询示例](eval/reports/V4.5-自动证据图验收.md)
+
+在项目根目录执行以下命令即可用独立开发库重做。RDFLib 是图谱导出的可选依赖。
+
+```powershell
+python -m pip install -r requirements-graph.txt
+python -m src.event_tracker --db data/interim/渚江演示.sqlite3 import data/examples/E01-E05.json
+python -m src.event_tracker --db data/interim/渚江演示.sqlite3 graph out/我的证据图.ttl
+python -m src.event_tracker --db data/interim/渚江演示.sqlite3 graph out/早期图.ttl --until "2026-11-18 15:00"
+```
+
 ## 本地使用
 
 Windows 安装 Python 后，双击根目录的 **启动事项追踪.cmd**。页面使用本机数据库。在空库中展开“使用虚构样例”并导入，即可查看示例。展开“录入一份材料”可以直接输入新内容。选择披露时间后点击“查看该时点”，页面按当时可用的材料重建。关闭启动窗口即退出，已导入的数据会保留。同样可以在终端运行 `python -m app.local`。
