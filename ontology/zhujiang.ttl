@@ -1,0 +1,90 @@
+@prefix : <urn:listed-event-ledger:ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+
+@prefix ex: <urn:listed-event-ledger:example#> .
+
+
+<urn:listed-event-ledger:example> a owl:Ontology ; owl:imports <urn:listed-event-ledger:ontology> ; rdfs:label "渚江合同 · 人工参考示例"@zh .
+
+ex:Zhujiang a owl:NamedIndividual, :Company, :Publisher ; rdfs:label "渚江公司"@zh .
+
+ex:PortDaily a owl:NamedIndividual, :Publisher ; rdfs:label "港务时报"@zh .
+
+ex:Drainage a owl:NamedIndividual, :ContractMatter ; rdfs:label "园区乙排水监测合同事项"@zh ; :tracksCompany ex:Zhujiang .
+
+ex:E01 a owl:NamedIndividual, :Document ; rdfs:label "E01 港务时报"@zh ;
+    :publishedBy ex:PortDaily ; :publishedAt "2026-11-17T16:00:00+08:00"^^xsd:dateTime ;
+    :body "渚江公司已与园区乙签订排水监测项目合同。" ; :containsClaim ex:ReportedSigned .
+
+ex:ReportedSigned a owl:NamedIndividual, :Claim ; rdfs:label "媒体称已签约"@zh ;
+    :citesExcerpt ex:QReportedSigned ; :concerns ex:Drainage .
+
+ex:QReportedSigned a owl:NamedIndividual, :Excerpt ; rdfs:label "E01 引句 · 媒体称已签约"@zh ;
+    :excerptOf ex:E01 ; :quotedText "渚江公司已与园区乙签订排水监测项目合同。" ; :start "0"^^xsd:nonNegativeInteger ; :end "20"^^xsd:nonNegativeInteger .
+
+ex:E02 a owl:NamedIndividual, :Document ; rdfs:label "E02 渚江公司公告"@zh ;
+    :publishedBy ex:Zhujiang ; :publishedAt "2026-11-18T16:00:00+08:00"^^xsd:dateTime ;
+    :body "截至本公告披露时，公司为园区乙排水监测项目第一中标候选人，双方尚未签订正式合同。" ; :containsClaim ex:Candidate, ex:Denied .
+
+ex:Candidate a owl:NamedIndividual, :Claim ; rdfs:label "第一中标候选人"@zh ;
+    :citesExcerpt ex:QCandidate ; :concerns ex:Drainage .
+
+ex:QCandidate a owl:NamedIndividual, :Excerpt ; rdfs:label "E02 引句 · 第一中标候选人"@zh ;
+    :excerptOf ex:E02 ; :quotedText "公司为园区乙排水监测项目第一中标候选人" ; :start "9"^^xsd:nonNegativeInteger ; :end "28"^^xsd:nonNegativeInteger .
+
+ex:Denied a owl:NamedIndividual, :Claim ; rdfs:label "截至公告时尚未签约"@zh ;
+    :citesExcerpt ex:QDenied ; :concerns ex:Drainage .
+
+ex:QDenied a owl:NamedIndividual, :Excerpt ; rdfs:label "E02 引句 · 截至公告时尚未签约"@zh ;
+    :excerptOf ex:E02 ; :quotedText "双方尚未签订正式合同" ; :start "29"^^xsd:nonNegativeInteger ; :end "39"^^xsd:nonNegativeInteger .
+
+ex:E03 a owl:NamedIndividual, :Document ; rdfs:label "E03 渚江公司公告"@zh ;
+    :publishedBy ex:Zhujiang ; :publishedAt "2026-11-19T16:00:00+08:00"^^xsd:dateTime ;
+    :body "公司于2026年11月19日与园区乙正式签署排水监测项目合同，合同编号为PS-632，合同金额为680万元。" ; :containsClaim ex:Signed, ex:OldAmount .
+
+ex:Signed a owl:NamedIndividual, :Claim ; rdfs:label "公司披露19日正式签署"@zh ;
+    :citesExcerpt ex:QSigned ; :concerns ex:Drainage ; :eventDay "2026-11-19" .
+
+ex:QSigned a owl:NamedIndividual, :Excerpt ; rdfs:label "E03 引句 · 公司披露19日正式签署"@zh ;
+    :excerptOf ex:E03 ; :quotedText "公司于2026年11月19日与园区乙正式签署排水监测项目合同" ; :start "0"^^xsd:nonNegativeInteger ; :end "30"^^xsd:nonNegativeInteger .
+
+ex:OldAmount a owl:NamedIndividual, :Claim ; rdfs:label "原公告合同金额680万元"@zh ;
+    :citesExcerpt ex:QOldAmount ; :concerns ex:Drainage ; :amount 680.0 ; :unit "万元" ; :statedContractCode "PS-632" .
+
+ex:QOldAmount a owl:NamedIndividual, :Excerpt ; rdfs:label "E03 引句 · 原公告合同金额680万元"@zh ;
+    :excerptOf ex:E03 ; :quotedText "合同编号为PS-632，合同金额为680万元" ; :start "31"^^xsd:nonNegativeInteger ; :end "53"^^xsd:nonNegativeInteger .
+
+ex:E04 a owl:NamedIndividual, :Document ; rdfs:label "E04 渚江公司公告"@zh ;
+    :publishedBy ex:Zhujiang ; :publishedAt "2026-11-20T16:00:00+08:00"^^xsd:dateTime ;
+    :body "本公司更正2026年11月19日公告：合同编号PS-632的合同金额由680万元更正为608万元。" ; :containsClaim ex:NewAmount .
+
+ex:NewAmount a owl:NamedIndividual, :Claim ; rdfs:label "公司将合同金额更正为608万元"@zh ;
+    :citesExcerpt ex:QNewAmount ; :concerns ex:Drainage ; :amount 608.0 ; :unit "万元" ; :statedContractCode "PS-632" .
+
+ex:QNewAmount a owl:NamedIndividual, :Excerpt ; rdfs:label "E04 引句 · 公司将合同金额更正为608万元"@zh ;
+    :excerptOf ex:E04 ; :quotedText "本公司更正2026年11月19日公告：合同编号PS-632的合同金额由680万元更正为608万元。" ; :start "0"^^xsd:nonNegativeInteger ; :end "49"^^xsd:nonNegativeInteger .
+
+ex:E05 a owl:NamedIndividual, :Document ; rdfs:label "E05 渚江公司公告"@zh ;
+    :publishedBy ex:Zhujiang ; :publishedAt "2026-11-21T16:00:00+08:00"^^xsd:dateTime ;
+    :body "此前披露的部分项目金额需要更正，具体以进一步公告为准。" ; :containsClaim ex:Unscoped .
+
+ex:Unscoped a owl:NamedIndividual, :Claim ; rdfs:label "未说明项目的金额更正"@zh ;
+    :citesExcerpt ex:QUnscoped ; :pendingReason "未指明项目、合同编号或原公告，更正范围待核" .
+
+ex:QUnscoped a owl:NamedIndividual, :Excerpt ; rdfs:label "E05 引句 · 未说明项目的金额更正"@zh ;
+    :excerptOf ex:E05 ; :quotedText "此前披露的部分项目金额需要更正，具体以进一步公告为准。" ; :start "0"^^xsd:nonNegativeInteger ; :end "27"^^xsd:nonNegativeInteger .
+
+ex:R1 a owl:NamedIndividual, :CounterEvidence ; rdfs:label "R1 反证"@zh ;
+    :newClaim ex:Denied ; :priorClaim ex:ReportedSigned ; :basis ex:QDenied, ex:QReportedSigned ;
+    :ruleId "R1" ; :availableAt "2026-11-18T16:00:00+08:00"^^xsd:dateTime .
+
+ex:R2 a owl:NamedIndividual, :SubsequentSigning ; rdfs:label "R2 后续签署"@zh ;
+    :newClaim ex:Signed ; :priorClaim ex:Denied ; :basis ex:QSigned, ex:QDenied ;
+    :ruleId "R2" ; :availableAt "2026-11-19T16:00:00+08:00"^^xsd:dateTime .
+
+ex:R3 a owl:NamedIndividual, :AmountCorrection ; rdfs:label "R3 公司更正金额"@zh ;
+    :newClaim ex:NewAmount ; :priorClaim ex:OldAmount ; :basis ex:QNewAmount, ex:QOldAmount ;
+    :ruleId "R3" ; :availableAt "2026-11-20T16:00:00+08:00"^^xsd:dateTime .

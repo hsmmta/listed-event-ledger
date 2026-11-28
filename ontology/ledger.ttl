@@ -1,0 +1,87 @@
+@prefix : <urn:listed-event-ledger:ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:listed-event-ledger:ontology> a owl:Ontology ;
+    owl:versionInfo "V4.4" ; rdfs:label "上市公司事件证据本体"@zh .
+
+:Company a owl:Class ; rdfs:label "公司"@zh ;
+    rdfs:comment "研究所跟踪的公司；公司发布公告时也可作为发布者。"@zh .
+:Publisher a owl:Class ; rdfs:label "发布者"@zh ;
+    rdfs:comment "以自身名义发布材料的组织。"@zh .
+:Matter a owl:Class ; rdfs:label "事项"@zh ;
+    rdfs:comment "可跨多次披露持续跟踪的业务事项。"@zh .
+:Document a owl:Class ; rdfs:label "材料"@zh ;
+    rdfs:comment "具有独立编号及披露时间的原始材料。"@zh .
+:Claim a owl:Class ; rdfs:label "说法"@zh ;
+    rdfs:comment "某份材料中可以单独核对的一项陈述。"@zh .
+:Excerpt a owl:Class ; rdfs:label "证据片段"@zh ;
+    rdfs:comment "一份材料中的连续原文片段，位置采用从零开始、左闭右开的字符区间。"@zh .
+:ContractMatter a owl:Class ; rdfs:label "合同事项"@zh ;
+    rdfs:comment "跟踪合同的候选、签署与金额等进展。"@zh ; rdfs:subClassOf :Matter .
+:EarningsMatter a owl:Class ; rdfs:label "业绩事项"@zh ;
+    rdfs:comment "按公司、报告期、指标跟踪预告、修正和实际披露。"@zh ; rdfs:subClassOf :Matter .
+:Assessment a owl:Class ; rdfs:label "核验判断"@zh ;
+    rdfs:comment "带来源、目标、依据和生效时间的具体判断。"@zh .
+:CounterEvidence a owl:Class ; rdfs:label "反证"@zh ;
+    rdfs:comment "同一事项的后披露说法质疑较早说法在当时的成立性。"@zh ; rdfs:subClassOf :Assessment .
+:SubsequentSigning a owl:Class ; rdfs:label "后续签署"@zh ;
+    rdfs:comment "实际签署日晚于早先澄清所述时点。"@zh ; rdfs:subClassOf :Assessment .
+:AmountCorrection a owl:Class ; rdfs:label "公告金额更正"@zh ;
+    rdfs:comment "公司明确指出原公告并改写对应合同金额。"@zh ; rdfs:subClassOf :Assessment .
+:HumanRevision a owl:Class ; rdfs:label "人工修订"@zh ;
+    rdfs:comment "研究者对抽取值的修订，按处理时间生效。"@zh .
+
+:tracksCompany a owl:ObjectProperty ; rdfs:label "涉及公司"@zh ;
+    rdfs:domain :Matter ; rdfs:range :Company ; rdfs:comment "材料或归并依据能识别主体。"@zh .
+:publishedBy a owl:ObjectProperty ; rdfs:label "由谁发布"@zh ;
+    rdfs:domain :Document ; rdfs:range :Publisher ; rdfs:comment "依据材料来源字段。"@zh .
+:containsClaim a owl:ObjectProperty ; rdfs:label "包含说法"@zh ;
+    rdfs:domain :Document ; rdfs:range :Claim ; rdfs:comment "材料正文能够定位该说法。"@zh .
+:concerns a owl:ObjectProperty ; rdfs:label "涉及事项"@zh ;
+    rdfs:domain :Claim ; rdfs:range :Matter ; rdfs:comment "项目与主体有归属依据；归属不唯一时留待核。"@zh .
+:citesExcerpt a owl:ObjectProperty ; rdfs:label "引用片段"@zh ;
+    rdfs:domain :Claim ; rdfs:range :Excerpt ; rdfs:comment "片段原文支持该说法的表述。"@zh .
+:excerptOf a owl:ObjectProperty ; rdfs:label "片段所属材料"@zh ;
+    rdfs:domain :Excerpt ; rdfs:range :Document ; rdfs:comment "位置与原文切片一致。"@zh .
+:claimFrom a owl:ObjectProperty ; rdfs:label "说法来自材料"@zh ;
+    rdfs:domain :Claim ; rdfs:range :Document ; rdfs:comment "可沿引用片段及片段所属材料推导。"@zh .
+:originClaim a owl:ObjectProperty ; rdfs:label "引用的上游说法"@zh ;
+    rdfs:domain :Claim ; rdfs:range :Claim ; rdfs:comment "稿号、来源、引句和披露先后能够对应，记录直接上游。"@zh .
+:newClaim a owl:ObjectProperty ; rdfs:label "依据的新说法"@zh ;
+    rdfs:domain :Assessment ; rdfs:range :Claim ; rdfs:comment "核验中新出现的说法。"@zh .
+:priorClaim a owl:ObjectProperty ; rdfs:label "所对照的旧说法"@zh ;
+    rdfs:domain :Assessment ; rdfs:range :Claim ; rdfs:comment "对象及适用时点满足该类判断的规则。"@zh .
+:basis a owl:ObjectProperty ; rdfs:label "判断依据"@zh ;
+    rdfs:domain :Assessment ; rdfs:range :Excerpt ; rdfs:comment "新旧两端的原句均可定位。"@zh .
+:revisesExtraction a owl:ObjectProperty ; rdfs:label "修订抽取"@zh ;
+    rdfs:domain :HumanRevision ; rdfs:range :Claim ; rdfs:comment "研究者能点回所修正说法的证据。"@zh .
+:claimFrom owl:propertyChainAxiom ( :citesExcerpt :excerptOf ) .
+
+:publishedAt a owl:DatatypeProperty ; rdfs:label "披露时间"@zh ;
+    rdfs:domain :Document ; rdfs:range xsd:dateTime .
+:body a owl:DatatypeProperty ; rdfs:label "正文"@zh ;
+    rdfs:domain :Document ; rdfs:range xsd:string .
+:quotedText a owl:DatatypeProperty ; rdfs:label "精确引句"@zh ;
+    rdfs:domain :Excerpt ; rdfs:range xsd:string .
+:start a owl:DatatypeProperty ; rdfs:label "起点"@zh ;
+    rdfs:domain :Excerpt ; rdfs:range xsd:nonNegativeInteger .
+:end a owl:DatatypeProperty ; rdfs:label "终点"@zh ;
+    rdfs:domain :Excerpt ; rdfs:range xsd:nonNegativeInteger .
+:eventDay a owl:DatatypeProperty ; rdfs:label "原文所述发生日"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:string ; rdfs:comment "日粒度使用 YYYY-MM-DD，不补写时分。"@zh .
+:amount a owl:DatatypeProperty ; rdfs:label "金额数值"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:decimal .
+:unit a owl:DatatypeProperty ; rdfs:label "金额单位"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:string .
+:statedContractCode a owl:DatatypeProperty ; rdfs:label "合同编号"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:string .
+:availableAt a owl:DatatypeProperty ; rdfs:label "判断首次可用时间"@zh ;
+    rdfs:domain :Assessment ; rdfs:range xsd:dateTime .
+:ruleId a owl:DatatypeProperty ; rdfs:label "判断规则"@zh ;
+    rdfs:domain :Assessment ; rdfs:range xsd:string .
+:pendingReason a owl:DatatypeProperty ; rdfs:label "待核原因"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:string .
+:handledAt a owl:DatatypeProperty ; rdfs:label "人工处理时间"@zh ;
+    rdfs:domain :HumanRevision ; rdfs:range xsd:dateTime .
