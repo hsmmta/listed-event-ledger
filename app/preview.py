@@ -1,3 +1,5 @@
+from src.common.citations import quote_anchor
+from src.extract.contracts import AMOUNT_FIELD
 from collections import Counter, defaultdict
 from html import escape
 from urllib.parse import urlencode
@@ -14,10 +16,6 @@ blockquote{border-left:3px solid #32786f;margin:.4rem 0;padding:0 1rem}
 summary,button{cursor:pointer}label{display:block;margin:.5rem 0}
 input,textarea,button{font:inherit;padding:.3rem}textarea{width:95%}
 """
-def quote_anchor(doc, start, end):
-    return f"quote-{doc.encode('utf-8').hex()}-{start}-{end}"
-
-
 def review_anchor(document):
     return "amount-" + document.encode().hex()
 
@@ -67,13 +65,17 @@ def assessment_panel(detail):
 
 def marked_body(body, spans):
     # 金额片段可位于整句的标记内。按外层优先输出，正文中的每个字符只写一次。
-    parts, ends = [], []
+    parts, ends, overlapping = [], [], []
     cursor = 0
     for (start, end), anchor in sorted(spans.items(), key=lambda item: (item[0][0], -item[0][1])):
         while ends and ends[-1] <= start:
             limit = ends.pop()
             parts.extend([escape(body[cursor:limit]), "</mark>"])
             cursor = limit
+        if ends and end > ends[-1]:
+            # 跨句金额可与另一标记交叉；保留原文顺序，并另列该片段的精确定位。
+            overlapping.append(f'<mark id="{anchor}">{escape(body[start:end])}</mark>')
+            continue
         parts.extend([escape(body[cursor:start]), f'<mark id="{anchor}">'])
         ends.append(end)
         cursor = start
@@ -81,7 +83,9 @@ def marked_body(body, spans):
         limit = ends.pop()
         parts.extend([escape(body[cursor:limit]), "</mark>"])
         cursor = limit
-    return "".join(parts) + escape(body[cursor:])
+    original = "".join(parts) + escape(body[cursor:])
+    excerpts = "<p>交叉引用片段　" + "<br>".join(overlapping) + "</p>" if overlapping else ""
+    return '<p class="source-text">' + original + "</p>" + excerpts
 
 
 def entry(row, source_spans, candidate_ids, token=None, show_links=True):
@@ -94,6 +98,10 @@ def entry(row, source_spans, candidate_ids, token=None, show_links=True):
         parts.append("<p>待复核：" + esc("、".join(row["待复核"])) + "</p>")
     body = row["正文"]
     spans = dict(source_spans[row["编号"]])
+    if row.get("事件类型") != "业绩":
+        for match in AMOUNT_FIELD.finditer(body):
+            start, end = match.span()
+            spans[start, end] = quote_anchor(row["编号"], start, end)
     if row["归并依据"]:
         parts.append("<p>归并依据：" + esc(row["归并依据"]) + "</p>")
     if row["候选合同编号"]:
@@ -137,8 +145,8 @@ def entry(row, source_spans, candidate_ids, token=None, show_links=True):
         parts.append(amount_panel(row, token))
     for amount in row["金额"]:
         parts.append("<p>"+esc(amount["原文角色"]+" "+amount["数值"]+amount["单位"])+"</p>")
-    parts.append('<details><summary>查看材料全文</summary><p class="source-text">')
-    parts.append(marked_body(body, spans) + "</p></details></article>")
+    parts.append('<details><summary>查看材料全文</summary>')
+    parts.append(marked_body(body, spans) + "</details></article>")
     return "".join(parts)
 
 def report(rows, cutoff, controls="", review_token=None, interactive=False, assessments=None):

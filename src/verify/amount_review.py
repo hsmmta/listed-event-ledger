@@ -18,11 +18,15 @@ COLUMNS = """(
  reason TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL)"""
 
 
+def audit_path():
+    return DATA / "reviews" / "人工纠错.sqlite3"
+
+
 def ledger(db):
     databases = {name: path for _, name, path in db.execute("PRAGMA database_list")}
     if databases["main"] and Path(databases["main"]).resolve() == DEFAULT_DB.resolve():
         if "audit" not in databases:
-            path = DATA / "reviews" / "人工纠错.sqlite3"
+            path = audit_path()
             path.parent.mkdir(parents=True, exist_ok=True)
             db.execute("ATTACH DATABASE ? AS audit", (str(path),))
         return "audit.amount_reviews"

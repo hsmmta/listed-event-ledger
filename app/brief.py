@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import datetime
 from html import escape
 
+from src.verify.judgment import judgment
 from app.preview import STYLE
 from src.common.storage import records
 
@@ -20,21 +21,6 @@ def brief_form(rows, cutoff):
 <label>截至时点 <input required type="datetime-local" name="end" value="{end.replace(' ', 'T')}"></label>
 <button>查看简报</button> <button name="download" value="1">下载 HTML 简报</button>
 </form></details>"""
-
-
-def judgment(row):
-    actions = list(dict.fromkeys(c["动作"] for c in row["说法"]))
-    value = row.get("业绩值")
-    if value:
-        bounds = list(dict.fromkeys([value["下限"], value["上限"]]))
-        return value["阶段"] + " " + " 至 ".join(bounds) + value["单位"]
-    result = actions or ["披露内容待核"]
-    for a in row["金额"]:
-        result.append(a["原文角色"] + " " + a["数值"] + a["单位"])
-    task = row.get("金额复核")
-    if task and not task["记录"]:
-        result.append("机器抽取，金额待核")
-    return "，".join(result)
 
 
 def section(title, lines, empty):
