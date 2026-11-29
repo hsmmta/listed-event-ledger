@@ -31,6 +31,8 @@ python -m src.event_tracker --db data/interim/渚江演示.sqlite3 graph out/我
 python -m src.event_tracker --db data/interim/渚江演示.sqlite3 graph out/早期图.ttl --until "2026-11-18 15:00"
 ```
 
+**V4.6 合同核验图。** 相同的 `graph` 命令现在也导出核验判断。打开[11 月 20 日 16:00 的自动图](out/V4.6/1120-1600.ttl)，在 Protégé 启动 HermiT，在 DL Query 中勾选 Instances，输入“核验判断”。选择任一结果可查看规则编号、判断说明、首次可用时间、新旧说法及两端原文。按分钟切换时点的四份图和结论见[验收记录](eval/reports/V4.6-合同时点核验.md)。
+
 ## 本地使用
 
 Windows 安装 Python 后，双击根目录的 **启动事项追踪.cmd**。页面使用本机数据库。在空库中展开“使用虚构样例”并导入，即可查看示例。展开“录入一份材料”可以直接输入新内容。选择披露时间后点击“查看该时点”，页面按当时可用的材料重建。关闭启动窗口即退出，已导入的数据会保留。同样可以在终端运行 `python -m app.local`。

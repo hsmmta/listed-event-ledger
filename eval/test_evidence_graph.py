@@ -84,3 +84,51 @@ class GeneratedGraphTest(unittest.TestCase):
         rows[0]["说法"][0]["原句"] = "改写的文本"
         with self.assertRaisesRegex(ValueError, "E01"):
             self.build(rows)
+
+    def test_contract_assessments_by_disclosure(self):
+        from datetime import datetime
+
+        v = self.v
+        endpoints = {
+            "R1": ("E01 · 称已签约", "E02 · 尚未签约", v.CounterEvidence, 18),
+            "R2": ("E02 · 尚未签约", "E03 · 称已签约", v.SubsequentSigning, 19),
+            "R3": ("E03 · 合同金额", "E04 · 合同金额更正", v.AmountCorrection, 20),
+        }
+        from rdflib import RDFS
+
+        for cutoff, count, docs in [
+            ("2026-11-18 15:00", 0, 1), ("2026-11-18 16:00", 1, 2),
+            ("2026-11-20 15:59", 2, 3), ("2026-11-20 16:00", 3, 4), (None, 3, 5),
+        ]:
+            with self.subTest(cutoff=cutoff):
+                g = self.snapshot(self.db, cutoff)
+                self.assertEqual(len(set(g.subjects(RDF.type, v.Document))), docs)
+                actual = {str(rule): a for a, rule in g.subject_objects(v.ruleId)}
+                self.assertEqual(set(actual), set(list(endpoints)[:count]))
+                for rule, a in actual.items():
+                    old, new, kind, day = endpoints[rule]
+                    self.assertIn((a, RDF.type, kind), g)
+                    claims = [g.value(a, prop) for prop in (v.priorClaim, v.newClaim)]
+                    self.assertEqual([str(g.value(c, RDFS.label)) for c in claims], [old, new])
+                    self.assertEqual(set(g.objects(a, v.basis)), {g.value(c, v.citesExcerpt) for c in claims})
+                    self.assertTrue(g.value(a, RDFS.comment))
+                    self.assertEqual(g.value(a, v.availableAt).toPython(),
+                                     datetime.fromisoformat(f"2026-11-{day}T16:00:00+08:00"))
+
+    def test_correction_waits_for_old_amount_review(self):
+        from src.verify.amount_review import correct_amount
+
+        v = self.v
+        with closing(sqlite3.connect(":memory:")) as db:
+            initialize(db)
+            original, correction = self.batch[2:4]
+            original = dict(original, 正文=original["正文"].replace(
+                "680万元。", "690万元系草案，最终签约价为680万元。"))
+            ingest(db, [original, correction])
+            correct_amount(db, "E03", 0, "680万元", "研究员", "核对最终签约价")
+            db.execute("UPDATE amount_reviews SET reviewed='2026-11-22 10:00:00+08:00'")
+            self.assertFalse(list(self.snapshot(db, "2026-11-22 09:59").subjects(RDF.type, v.AmountCorrection)))
+            g = self.snapshot(db, "2026-11-22 10:00")
+            a, = g.subjects(RDF.type, v.AmountCorrection)
+            self.assertEqual(str(g.value(a, v.availableAt)), "2026-11-22T10:00:00+08:00")
+            self.assertEqual(g.value(g.value(a, v.priorClaim), v.amount).toPython(), 680)

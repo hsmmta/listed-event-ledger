@@ -26,6 +26,12 @@ out/*
 !out/V4.1-渚江公司-更正后.html
 !out/V4.2-松岚公司-人工复核简报.html
 !out/V4.5-zhujiang.ttl
+!out/V4.6/
+out/V4.6/*
+!out/V4.6/1118-1500.ttl
+!out/V4.6/1118-1600.ttl
+!out/V4.6/1120-1559.ttl
+!out/V4.6/1120-1600.ttl
 .venv/
 *.tmp
 /docs/
