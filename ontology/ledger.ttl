@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <urn:listed-event-ledger:ontology> a owl:Ontology ;
-    owl:versionInfo "V4.5" ; rdfs:label "上市公司事件证据本体"@zh .
+    owl:versionInfo "V4.7" ; rdfs:label "上市公司事件证据本体"@zh .
 
 :Company a owl:Class ; rdfs:label "公司"@zh ;
     rdfs:comment "研究所跟踪的公司；公司发布公告时也可作为发布者。"@zh .
@@ -89,3 +89,19 @@
     rdfs:domain :Claim ; rdfs:range xsd:string .
 :handledAt a owl:DatatypeProperty ; rdfs:label "人工处理时间"@zh ;
     rdfs:domain :HumanRevision ; rdfs:range xsd:dateTime .
+
+:sourceRoot a owl:ObjectProperty ; rdfs:label "可追溯报道起点"@zh ;
+    rdfs:domain :Claim ; rdfs:range :Claim ;
+    rdfs:comment "当前可见材料中锁定的报道链起点。本篇陈述以自身为起点；无法锁定则留空。"@zh .
+:UnknownSourceClaim a owl:Class ; rdfs:label "出处未知说法"@zh ; rdfs:subClassOf :Claim .
+:ProfitForecast a owl:Class ; rdfs:label "业绩预告说法"@zh ; rdfs:subClassOf :Claim .
+:ProfitRevision a owl:Class ; rdfs:label "业绩预告修正说法"@zh ; rdfs:subClassOf :Claim .
+:ActualProfit a owl:Class ; rdfs:label "业绩实际披露说法"@zh ; rdfs:subClassOf :Claim .
+:reportPeriod a owl:DatatypeProperty ; rdfs:label "报告期"@zh ;
+    rdfs:domain :EarningsMatter ; rdfs:range xsd:string .
+:earningsMetric a owl:DatatypeProperty ; rdfs:label "业绩指标"@zh ;
+    rdfs:domain :EarningsMatter ; rdfs:range xsd:string .
+:lowerBound a owl:DatatypeProperty ; rdfs:label "披露下限"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:decimal .
+:upperBound a owl:DatatypeProperty ; rdfs:label "披露上限"@zh ;
+    rdfs:domain :Claim ; rdfs:range xsd:decimal .

@@ -50,16 +50,20 @@ def add_claim(g, row, doc, matter, action, start, end, quote):
     return c
 
 
+def decimal_literal(value):
+    lexical = format(value, "f")
+    if "." not in lexical:
+        lexical += ".0"
+    return Literal(lexical, datatype=XSD.decimal)
+
+
 def add_amount(g, claim, number, unit):
     try:
         value = Decimal(number.replace(",", ""))
     except InvalidOperation:
         g.add((claim, V.pendingReason, Literal("金额格式待核")))
         return
-    lexical = format(value, "f")
-    if "." not in lexical:
-        lexical += ".0"
-    g.add((claim, V.amount, Literal(lexical, datatype=XSD.decimal)))
+    g.add((claim, V.amount, decimal_literal(value)))
     g.add((claim, V.unit, Literal(unit)))
 
 
@@ -67,13 +71,37 @@ def document_node(row):
     return identifier("doc", row["编号"], row["发布时间"], row["来源"], row["正文"])
 
 
+EARNINGS_STAGES = {"预告": V.ProfitForecast, "修正": V.ProfitRevision, "实际": V.ActualProfit}
+
+
+def source_claim_key(ref, action):
+    return (ref["材料"], ref["起点"], ref["终点"], action)
+
+
+def add_sources(g, rows, claims):
+    for row in rows:
+        for finding in row["出处判断"]:
+            action = finding["动作"]
+            claim = claims[source_claim_key(finding["本篇引句"], action)]
+            chain = finding["报道链"]
+            if not chain:
+                g.add((claim, RDF.type, V.UnknownSourceClaim))
+                g.add((claim, V.pendingReason, Literal(finding["说明"])))
+                continue
+            g.add((claim, V.sourceRoot, claims[source_claim_key(chain[0], action)]))
+            if len(chain) > 1:
+                g.add((claim, V.originClaim, claims[source_claim_key(chain[-2], action)]))
+
+
 def build_graph(rows):
+    rows = list(rows)
     g = Graph().parse(SCHEMA, format="turtle")
     g.remove((URIRef("urn:listed-event-ledger:ontology"), None, None))
     snapshot = URIRef("urn:listed-event-ledger:generated")
     g.add((snapshot, RDF.type, OWL.Ontology))
     g.add((snapshot, RDFS.label, Literal("工作库自动生成的证据图", lang="zh")))
     g.bind("data", DATA)
+    claims = {}
     for row in rows:
         doc = individual(g, document_node(row),
                          V.Document, row["编号"] + " " + row["来源"])
@@ -89,7 +117,13 @@ def build_graph(rows):
         matter = None
         if row["事项编号"]:
             kind = V.EarningsMatter if row.get("事件类型") == "业绩" else V.ContractMatter
-            matter = individual(g, identifier("matter", row["事项编号"]), kind, row["项目"] or row["事项编号"])
+            label = row["项目"] or row["事项编号"]
+            if kind == V.EarningsMatter:
+                label = f"{company} · {label}"
+            matter = individual(g, identifier("matter", row["事项编号"]), kind, label)
+            if kind == V.EarningsMatter:
+                g.add((matter, V.reportPeriod, Literal(row["报告期"])))
+                g.add((matter, V.earningsMetric, Literal(row["指标"])))
             if company:
                 org = individual(g, identifier("org", company), V.Company, company)
                 g.add((matter, V.tracksCompany, org))
@@ -98,6 +132,13 @@ def build_graph(rows):
         for statement in row["说法"]:
             action, quote = statement["动作"], statement["原句"]
             c = add_claim(g, row, doc, matter, action, statement["起点"], statement["终点"], quote)
+            claims[row["编号"], statement["起点"], statement["终点"], action] = c
+            value = row.get("业绩值")
+            if value and action == value["阶段"]:
+                g.add((c, RDF.type, EARNINGS_STAGES[action]))
+                g.add((c, V.lowerBound, decimal_literal(Decimal(value["下限"]))))
+                g.add((c, V.upperBound, decimal_literal(Decimal(value["上限"]))))
+                g.add((c, V.unit, Literal(value["单位"])))
             if action == "合同金额更正":
                 correction = CORRECTION.fullmatch(quote)
                 if correction and len(row["金额"]) == 1:
@@ -116,6 +157,7 @@ def build_graph(rows):
                 if row.get("金额复核"):
                     g.add((c, V.pendingReason, Literal("同句金额有多种口径，此节点仅记录机器抽取原值")))
                 add_amount(g, c, number, unit)
+    add_sources(g, rows, claims)
     return g
 
 

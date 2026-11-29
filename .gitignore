@@ -32,6 +32,11 @@ out/V4.6/*
 !out/V4.6/1118-1600.ttl
 !out/V4.6/1120-1559.ttl
 !out/V4.6/1120-1600.ttl
+!out/V4.7/
+out/V4.7/*
+!out/V4.7/full.ttl
+!out/V4.7/0318-1759.ttl
+!out/V4.7/0318-1800.ttl
 .venv/
 *.tmp
 /docs/

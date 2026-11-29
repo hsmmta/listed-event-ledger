@@ -1,0 +1,363 @@
+@prefix : <urn:listed-event-ledger:ontology#> .
+@prefix data: <urn:listed-event-ledger:generated#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:listed-event-ledger:generated> a owl:Ontology ;
+    rdfs:label "工作库自动生成的证据图"@zh ;
+    rdfs:comment "披露截至 2026-03-18 17:59"@zh .
+
+:AmountCorrection a owl:Class ;
+    rdfs:label "公告金额更正"@zh ;
+    rdfs:comment "公司明确指出原公告并改写对应合同金额。"@zh ;
+    rdfs:subClassOf :Assessment .
+
+:ContractMatter a owl:Class ;
+    rdfs:label "合同事项"@zh ;
+    rdfs:comment "跟踪合同的候选、签署与金额等进展。"@zh ;
+    rdfs:subClassOf :Matter .
+
+:CounterEvidence a owl:Class ;
+    rdfs:label "反证"@zh ;
+    rdfs:comment "同一事项的后披露说法质疑较早说法在当时的成立性。"@zh ;
+    rdfs:subClassOf :Assessment .
+
+:SubsequentSigning a owl:Class ;
+    rdfs:label "后续签署"@zh ;
+    rdfs:comment "实际签署日晚于早先澄清所述时点。"@zh ;
+    rdfs:subClassOf :Assessment .
+
+:UnassignedDocument a owl:Class ;
+    rdfs:label "未归属材料"@zh ;
+    rdfs:comment "在本次查询截面中，流水线未能确定所属事项的材料。"@zh ;
+    rdfs:subClassOf :Document .
+
+:UnknownSourceClaim a owl:Class ;
+    rdfs:label "出处未知说法"@zh ;
+    rdfs:subClassOf :Claim .
+
+:amount a owl:DatatypeProperty ;
+    rdfs:label "金额数值"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:decimal .
+
+:availableAt a owl:DatatypeProperty ;
+    rdfs:label "判断首次可用时间"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range xsd:dateTime .
+
+:basis a owl:ObjectProperty ;
+    rdfs:label "判断依据"@zh ;
+    rdfs:comment "新旧两端的原句均可定位。"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range :Excerpt .
+
+:body a owl:DatatypeProperty ;
+    rdfs:label "正文"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range xsd:string .
+
+:claimFrom a owl:ObjectProperty ;
+    rdfs:label "说法来自材料"@zh ;
+    rdfs:comment "可沿引用片段及片段所属材料推导。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Document ;
+    owl:propertyChainAxiom ( :citesExcerpt :excerptOf ) .
+
+:concerns a owl:ObjectProperty ;
+    rdfs:label "涉及事项"@zh ;
+    rdfs:comment "项目与主体有归属依据；归属不唯一时留待核。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Matter .
+
+:containsClaim a owl:ObjectProperty ;
+    rdfs:label "包含说法"@zh ;
+    rdfs:comment "材料正文能够定位该说法。"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range :Claim .
+
+:documentId a owl:DatatypeProperty ;
+    rdfs:label "材料编号"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range xsd:string .
+
+:earningsMetric a owl:DatatypeProperty ;
+    rdfs:label "业绩指标"@zh ;
+    rdfs:domain :EarningsMatter ;
+    rdfs:range xsd:string .
+
+:end a owl:DatatypeProperty ;
+    rdfs:label "终点"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range xsd:nonNegativeInteger .
+
+:eventDay a owl:DatatypeProperty ;
+    rdfs:label "原文所述发生日"@zh ;
+    rdfs:comment "日粒度使用 YYYY-MM-DD，不补写时分。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:handledAt a owl:DatatypeProperty ;
+    rdfs:label "人工处理时间"@zh ;
+    rdfs:domain :HumanRevision ;
+    rdfs:range xsd:dateTime .
+
+:lowerBound a owl:DatatypeProperty ;
+    rdfs:label "披露下限"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:decimal .
+
+:newClaim a owl:ObjectProperty ;
+    rdfs:label "依据的新说法"@zh ;
+    rdfs:comment "核验中新出现的说法。"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range :Claim .
+
+:originClaim a owl:ObjectProperty ;
+    rdfs:label "引用的上游说法"@zh ;
+    rdfs:comment "稿号、来源、引句和披露先后能够对应，记录直接上游。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Claim .
+
+:pendingReason a owl:DatatypeProperty ;
+    rdfs:label "待核原因"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:priorClaim a owl:ObjectProperty ;
+    rdfs:label "所对照的旧说法"@zh ;
+    rdfs:comment "对象及适用时点满足该类判断的规则。"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range :Claim .
+
+:publishedAt a owl:DatatypeProperty ;
+    rdfs:label "披露时间"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range xsd:dateTime .
+
+:publishedBy a owl:ObjectProperty ;
+    rdfs:label "由谁发布"@zh ;
+    rdfs:comment "依据材料来源字段。"@zh ;
+    rdfs:domain :Document ;
+    rdfs:range :Publisher .
+
+:quotedText a owl:DatatypeProperty ;
+    rdfs:label "精确引句"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range xsd:string .
+
+:reportPeriod a owl:DatatypeProperty ;
+    rdfs:label "报告期"@zh ;
+    rdfs:domain :EarningsMatter ;
+    rdfs:range xsd:string .
+
+:revisesExtraction a owl:ObjectProperty ;
+    rdfs:label "修订抽取"@zh ;
+    rdfs:comment "研究者能点回所修正说法的证据。"@zh ;
+    rdfs:domain :HumanRevision ;
+    rdfs:range :Claim .
+
+:ruleId a owl:DatatypeProperty ;
+    rdfs:label "判断规则"@zh ;
+    rdfs:domain :Assessment ;
+    rdfs:range xsd:string .
+
+:sourceRoot a owl:ObjectProperty ;
+    rdfs:label "可追溯报道起点"@zh ;
+    rdfs:comment "当前可见材料中锁定的报道链起点。本篇陈述以自身为起点；无法锁定则留空。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Claim .
+
+:start a owl:DatatypeProperty ;
+    rdfs:label "起点"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range xsd:nonNegativeInteger .
+
+:statedContractCode a owl:DatatypeProperty ;
+    rdfs:label "合同编号"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:tracksCompany a owl:ObjectProperty ;
+    rdfs:label "涉及公司"@zh ;
+    rdfs:comment "材料或归并依据能识别主体。"@zh ;
+    rdfs:domain :Matter ;
+    rdfs:range :Company .
+
+:unit a owl:DatatypeProperty ;
+    rdfs:label "金额单位"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:upperBound a owl:DatatypeProperty ;
+    rdfs:label "披露上限"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:decimal .
+
+data:claim_34c2238cc8d7ea7fd82c794c29836be8965ec1acff77fc8c1e1a177f1960eddd a owl:NamedIndividual,
+        :Claim,
+        :ProfitForecast ;
+    rdfs:label "P01 · 预告"@zh ;
+    :citesExcerpt data:excerpt_59590990bdcf148b8d4d5d8bcb400fac04b004e689493b38a50f997f67bbb16b ;
+    :concerns data:matter_d8b9d8fe06eb3c9b0b6def4d450a3d32b02ea3da2597e30c4eebfd1c72c01546 ;
+    :lowerBound 800.0 ;
+    :unit "万元" ;
+    :upperBound 1000.0 .
+
+data:claim_5c60d7c5dcd457d8c65c1f6bd6eb5e7d763d05209888bcb6ecdd7a9c9e3ba321 a owl:NamedIndividual,
+        :Claim,
+        :ProfitRevision ;
+    rdfs:label "P02 · 修正"@zh ;
+    :citesExcerpt data:excerpt_676039ab3c993d25d8efecba575f0eb7ef3b3365dadc475986bd83e4809c69e5 ;
+    :concerns data:matter_d8b9d8fe06eb3c9b0b6def4d450a3d32b02ea3da2597e30c4eebfd1c72c01546 ;
+    :lowerBound 620.0 ;
+    :unit "万元" ;
+    :upperBound 700.0 .
+
+data:claim_71d286eb6023f71e250267576c2cf8f592b7955879d437979156e76961ade586 a owl:NamedIndividual,
+        :ActualProfit,
+        :Claim ;
+    rdfs:label "P05 · 实际"@zh ;
+    :citesExcerpt data:excerpt_6bd8a644c1f6547b2d3c8561a4c3618207fcb7b9f8c0d92cc0abf113e59346c8 ;
+    :concerns data:matter_9093e46c813366455d1038aa33282c8c0dc537cb29d0534a11c520b219464510 ;
+    :lowerBound 318.0 ;
+    :unit "万元" ;
+    :upperBound 318.0 .
+
+data:doc_c18108a04ac63472e2e72029320852dbba6207d8f9355c1977e0df022bf777d6 a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "P01 望汀公司公告"@zh ;
+    :body "2025年度业绩预告：预计归母净利润为800万元至1000万元。" ;
+    :containsClaim data:claim_34c2238cc8d7ea7fd82c794c29836be8965ec1acff77fc8c1e1a177f1960eddd ;
+    :documentId "P01" ;
+    :publishedAt "2026-01-20T18:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_75324d2ecc42b9c15ee0e2c56a9666c31b4f6eb773c8917084eee9b45cd637af .
+
+data:doc_d182958df3b6d6c5570694faf171db340e9072f31d5ccf0884162f6c9f1a98b1 a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "P02 望汀公司公告"@zh ;
+    :body "2025年度业绩预告修正：归母净利润预计为620万元至700万元。" ;
+    :containsClaim data:claim_5c60d7c5dcd457d8c65c1f6bd6eb5e7d763d05209888bcb6ecdd7a9c9e3ba321 ;
+    :documentId "P02" ;
+    :publishedAt "2026-02-12T18:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_75324d2ecc42b9c15ee0e2c56a9666c31b4f6eb773c8917084eee9b45cd637af .
+
+data:doc_db5c7dd89ed45cf98b9479160d28dbd8c68be6b0bf2daa777d0d47064bd2e72e a owl:NamedIndividual,
+        :Document ;
+    rdfs:label "P05 澄松公司公告"@zh ;
+    :body "2025年度报告：归母净利润为318万元。" ;
+    :containsClaim data:claim_71d286eb6023f71e250267576c2cf8f592b7955879d437979156e76961ade586 ;
+    :documentId "P05" ;
+    :publishedAt "2026-03-18T10:00:00+08:00"^^xsd:dateTime ;
+    :publishedBy data:org_234d27ac33b063327c2420e970e705ee00cac7b2d213ff6b4a74393f0f17ff9a .
+
+data:excerpt_59590990bdcf148b8d4d5d8bcb400fac04b004e689493b38a50f997f67bbb16b a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "P01 原文 [0, 32)"@zh ;
+    :end "32"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_c18108a04ac63472e2e72029320852dbba6207d8f9355c1977e0df022bf777d6 ;
+    :quotedText "2025年度业绩预告：预计归母净利润为800万元至1000万元。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:excerpt_676039ab3c993d25d8efecba575f0eb7ef3b3365dadc475986bd83e4809c69e5 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "P02 原文 [0, 33)"@zh ;
+    :end "33"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_d182958df3b6d6c5570694faf171db340e9072f31d5ccf0884162f6c9f1a98b1 ;
+    :quotedText "2025年度业绩预告修正：归母净利润预计为620万元至700万元。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:excerpt_6bd8a644c1f6547b2d3c8561a4c3618207fcb7b9f8c0d92cc0abf113e59346c8 a owl:NamedIndividual,
+        :Excerpt ;
+    rdfs:label "P05 原文 [0, 21)"@zh ;
+    :end "21"^^xsd:nonNegativeInteger ;
+    :excerptOf data:doc_db5c7dd89ed45cf98b9479160d28dbd8c68be6b0bf2daa777d0d47064bd2e72e ;
+    :quotedText "2025年度报告：归母净利润为318万元。" ;
+    :start "0"^^xsd:nonNegativeInteger .
+
+data:matter_9093e46c813366455d1038aa33282c8c0dc537cb29d0534a11c520b219464510 a owl:NamedIndividual,
+        :EarningsMatter ;
+    rdfs:label "澄松公司 · 2025年度归母净利润"@zh ;
+    :earningsMetric "归母净利润" ;
+    :reportPeriod "2025年度" ;
+    :tracksCompany data:org_234d27ac33b063327c2420e970e705ee00cac7b2d213ff6b4a74393f0f17ff9a .
+
+:ActualProfit a owl:Class ;
+    rdfs:label "业绩实际披露说法"@zh ;
+    rdfs:subClassOf :Claim .
+
+:ProfitForecast a owl:Class ;
+    rdfs:label "业绩预告说法"@zh ;
+    rdfs:subClassOf :Claim .
+
+:ProfitRevision a owl:Class ;
+    rdfs:label "业绩预告修正说法"@zh ;
+    rdfs:subClassOf :Claim .
+
+:citesExcerpt a owl:ObjectProperty ;
+    rdfs:label "引用片段"@zh ;
+    rdfs:comment "片段原文支持该说法的表述。"@zh ;
+    rdfs:domain :Claim ;
+    rdfs:range :Excerpt .
+
+:excerptOf a owl:ObjectProperty ;
+    rdfs:label "片段所属材料"@zh ;
+    rdfs:comment "位置与原文切片一致。"@zh ;
+    rdfs:domain :Excerpt ;
+    rdfs:range :Document .
+
+data:matter_d8b9d8fe06eb3c9b0b6def4d450a3d32b02ea3da2597e30c4eebfd1c72c01546 a owl:NamedIndividual,
+        :EarningsMatter ;
+    rdfs:label "望汀公司 · 2025年度归母净利润"@zh ;
+    :earningsMetric "归母净利润" ;
+    :reportPeriod "2025年度" ;
+    :tracksCompany data:org_75324d2ecc42b9c15ee0e2c56a9666c31b4f6eb773c8917084eee9b45cd637af .
+
+data:org_234d27ac33b063327c2420e970e705ee00cac7b2d213ff6b4a74393f0f17ff9a a owl:NamedIndividual,
+        :Company,
+        :Publisher ;
+    rdfs:label "澄松公司"@zh .
+
+:HumanRevision a owl:Class ;
+    rdfs:label "人工修订"@zh ;
+    rdfs:comment "研究者对抽取值的修订，按处理时间生效。"@zh .
+
+data:org_75324d2ecc42b9c15ee0e2c56a9666c31b4f6eb773c8917084eee9b45cd637af a owl:NamedIndividual,
+        :Company,
+        :Publisher ;
+    rdfs:label "望汀公司"@zh .
+
+:Company a owl:Class ;
+    rdfs:label "公司"@zh ;
+    rdfs:comment "研究所跟踪的公司；公司发布公告时也可作为发布者。"@zh .
+
+:Publisher a owl:Class ;
+    rdfs:label "发布者"@zh ;
+    rdfs:comment "以自身名义发布材料的组织。"@zh .
+
+:EarningsMatter a owl:Class ;
+    rdfs:label "业绩事项"@zh ;
+    rdfs:comment "按公司、报告期、指标跟踪预告、修正和实际披露。"@zh ;
+    rdfs:subClassOf :Matter .
+
+:Matter a owl:Class ;
+    rdfs:label "事项"@zh ;
+    rdfs:comment "可跨多次披露持续跟踪的业务事项。"@zh .
+
+:Assessment a owl:Class ;
+    rdfs:label "核验判断"@zh ;
+    rdfs:comment "带来源、目标、依据和生效时间的具体判断。"@zh .
+
+:Excerpt a owl:Class ;
+    rdfs:label "证据片段"@zh ;
+    rdfs:comment "一份材料中的连续原文片段，位置采用从零开始、左闭右开的字符区间。"@zh .
+
+:Document a owl:Class ;
+    rdfs:label "材料"@zh ;
+    rdfs:comment "具有独立编号及披露时间的原始材料。"@zh .
+
+:Claim a owl:Class ;
+    rdfs:label "说法"@zh ;
+    rdfs:comment "某份材料中可以单独核对的一项陈述。"@zh .
