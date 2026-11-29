@@ -15,6 +15,7 @@ from app.brief import brief, brief_form
 from app.preview import report, review_anchor
 from src.common.storage import initialize, records, stamp
 from src.ingest.materials import ingest
+from src.verify.assessments import assessment_details
 from src.verify.amount_review import DEFAULT_DB, correct_amount
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,9 +82,11 @@ def make_server(db_path, port=0):
             except ValueError:
                 return self.send_error(400, "Invalid date")
             with closing(sqlite3.connect(db_path)) as db:
+                db.execute("BEGIN")
                 rows = records(db, cutoff)
+                assessments = list(assessment_details(db, rows))
             data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff),
-                          review_token=None if cutoff else token, interactive=True).encode()
+                          review_token=None if cutoff else token, interactive=True, assessments=assessments).encode()
             self.html_response(data)
 
         def show_brief(self, query):

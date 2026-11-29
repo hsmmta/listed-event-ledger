@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict
 from html import escape
+from urllib.parse import urlencode
 from src.link.timeline import timelines
 from app.dashboard import dashboard
 
@@ -48,7 +49,42 @@ def amount_panel(row, token):
     return "".join(parts) + "</section>"
 
 
-def entry(row, source_spans, candidate_ids, token=None):
+def assessment_panel(detail):
+    title = escape(detail["规则"] + " · " + detail["关系"])
+    parts = [f'<details class="assessment"><summary><strong>{title}</strong> '
+             f'{escape(detail["说明"])} <span>查看判断依据</span></summary>',
+             f'<p>{escape(detail["成立条件"])}</p>',
+             f'<p>首次可用 <time>{escape(detail["首次可用"])}</time></p><div class="evidence-pair">']
+    for side in ("旧", "新"):
+        ref = detail[side + "依据"]
+        target = quote_anchor(ref["材料"], ref["起点"], ref["终点"])
+        parts.append(f'<div><small>{side}说法 · {escape(detail[side + "动作"])}</small>'
+                     f'<blockquote>{escape(ref["引句"])}</blockquote>'
+                     f'<a href="#{target}">定位 {escape(ref["材料"])} 原文</a>'
+                     f'<small>{escape(ref["来源"])} · {escape(ref["发布时间"])}</small></div>')
+    return "".join(parts) + "</div></details>"
+
+
+def marked_body(body, spans):
+    # 金额片段可位于整句的标记内。按外层优先输出，正文中的每个字符只写一次。
+    parts, ends = [], []
+    cursor = 0
+    for (start, end), anchor in sorted(spans.items(), key=lambda item: (item[0][0], -item[0][1])):
+        while ends and ends[-1] <= start:
+            limit = ends.pop()
+            parts.extend([escape(body[cursor:limit]), "</mark>"])
+            cursor = limit
+        parts.extend([escape(body[cursor:start]), f'<mark id="{anchor}">'])
+        ends.append(end)
+        cursor = start
+    while ends:
+        limit = ends.pop()
+        parts.extend([escape(body[cursor:limit]), "</mark>"])
+        cursor = limit
+    return "".join(parts) + escape(body[cursor:])
+
+
+def entry(row, source_spans, candidate_ids, token=None, show_links=True):
     esc = escape
     info = " · ".join(row[k] for k in ("发布时间","编号","来源","材料性质"))
     parts = [f'<article id="doc-{row["编号"].encode().hex()}"><small>' + esc(info) + "</small>"]
@@ -82,7 +118,7 @@ def entry(row, source_spans, candidate_ids, token=None):
         if links:
             parts.append("<p>此次为再传播，原报道披露于 " + esc(finding["报道链"][0]["发布时间"]) + "</p>")
             parts.append("<p>" + " → ".join(links) + "</p>")
-    for link in row["核验"]:
+    for link in row["核验"] if show_links else ():
         parts.append("<p><strong>" + esc(link["关系"]) + "</strong>　" + esc(link["说明"]) + "</p>")
         for ref in link["依据"]:
             anchor = quote_anchor(ref["材料"], ref["起点"], ref["终点"])
@@ -102,15 +138,10 @@ def entry(row, source_spans, candidate_ids, token=None):
     for amount in row["金额"]:
         parts.append("<p>"+esc(amount["原文角色"]+" "+amount["数值"]+amount["单位"])+"</p>")
     parts.append('<details><summary>查看材料全文</summary><p class="source-text">')
-    cursor = 0
-    for (start, end), anchor in sorted(spans.items()):
-        parts.extend([esc(body[cursor:start]), f'<mark id="{anchor}">',
-                      esc(body[start:end]), "</mark>"])
-        cursor = end
-    parts.append(esc(body[cursor:]) + "</p></details></article>")
+    parts.append(marked_body(body, spans) + "</p></details></article>")
     return "".join(parts)
 
-def report(rows, cutoff, controls="", review_token=None, interactive=False):
+def report(rows, cutoff, controls="", review_token=None, interactive=False, assessments=None):
     groups, pending = timelines(rows)
     tasks = [row for row in rows if "金额复核" in row]
     review_summary = f"{len(pending)} 份待复核"
@@ -120,6 +151,12 @@ def report(rows, cutoff, controls="", review_token=None, interactive=False):
     summary = f"<p>披露截至 {escape(cutoff or '库内最新')} · {len(rows)} 份材料 · {len(groups)} 组事项候选 · {review_summary}</p>"
     parts = []
     source_spans = defaultdict(dict)
+    detail_by_doc = defaultdict(list)
+    for detail in assessments or ():
+        detail_by_doc[detail["新依据"]["材料"]].append(detail)
+        for ref in (detail["新依据"], detail["旧依据"]):
+            start, end = ref["起点"], ref["终点"]
+            source_spans[ref["材料"]][start, end] = quote_anchor(ref["材料"], start, end)
     candidate_ids = {}
     for row in rows:
         for ref in row["归并证据"]:
@@ -127,6 +164,8 @@ def report(rows, cutoff, controls="", review_token=None, interactive=False):
             source_spans[ref["材料"]][start, end] = quote_anchor(ref["材料"], start, end)
         if row["合同编号"] and row["事项编号"]:
             candidate_ids[row["公司"], row["对手"], row["合同编号"]] = row["事项编号"]
+    latest_review = max((edit["处理时间"][:16] for r in tasks for edit in r["金额复核"]["记录"]), default="")
+    end = cutoff or max(latest_review, rows[-1]["发布时间"] if rows else "")
     if tasks:
         parts.append("<nav id='amount-tasks' aria-label='金额复核任务'><h2>合同金额复核任务</h2><ul>")
         for row in sorted(tasks, key=lambda r: bool(r["金额复核"]["记录"])):
@@ -173,8 +212,14 @@ def report(rows, cutoff, controls="", review_token=None, interactive=False):
                 label = event["发布时间"] + " · " + event["编号"]
                 parts.append(f'<p>{escape(value["阶段"] + "　" + amount + value["单位"])}　'
                              f'<a href="#{target}">{escape(label)}</a></p>')
+        if assessments is not None:
+            params = urlencode(dict(company=company, start=events[0]["发布时间"][:10] + " 00:00", end=end))
+            parts.append(f'<p>披露截至 {escape(end)} · <a href="#history">切换历史时点</a> · '
+                         f'<a href="/brief?{escape(params)}">查看同一时点的公司简报</a></p>')
+            for event in reversed(events):
+                parts.extend(assessment_panel(d) for d in detail_by_doc[event["编号"]])
         parts.append("<h3>披露时间线</h3>")
-        parts.extend(entry(r, source_spans, candidate_ids, review_token) for r in events)
+        parts.extend(entry(r, source_spans, candidate_ids, review_token, assessments is None) for r in events)
         parts.append("</section>")
     if pending:
         parts.append('<section id="review"><h2>待复核材料</h2>')

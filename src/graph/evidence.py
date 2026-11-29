@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 
 from rdflib import Graph, Literal, Namespace, OWL, RDF, RDFS, URIRef, XSD
 
+from src.verify.assessments import assessment_details
 from src.common.storage import records
 from src.extract.contracts import AMOUNT_FIELD
 from src.link.resolve import stable_id
@@ -161,80 +162,20 @@ def build_graph(rows):
     return g
 
 
-# 规则匹配由 verify.contracts 完成。这里将同一核验结果连接到图中确切的说法。
-RULES = {
-    "反证": ("R1", V.CounterEvidence, "称已签约", "尚未签约"),
-    "后续签署": ("R2", V.SubsequentSigning, "尚未签约", "称已签约"),
-    "金额更正": ("R3", V.AmountCorrection, "合同金额", "合同金额更正"),
-}
-
-
-def findings(rows):
-    for row in rows:
-        for link in row["核验"]:
-            if link["关系"] in RULES:
-                prior, new = link["依据"]
-                key = (link["关系"], prior["材料"], prior["起点"], prior["终点"],
-                       new["材料"], new["起点"], new["终点"])
-                yield key, link
-
-
-def first_available(db, rows, current):
-    # 后来的别名披露或人工复核也可能使两条旧说法首次匹配。
-    # 只重算可能发生变化的分钟，用相同的工作台规则确认首次可见时间。
-    missing = set(current)
-    times = {row["发布时间"] for row in rows}
-    times.update(edit["处理时间"][:16] for row in rows
-                 for edit in row.get("金额复核", {}).get("记录", []))
-    found = {}
-    earliest = {key: current[key]["依据"][1]["发布时间"] for key in current}
-    for time in sorted(times):
-        if not missing:
-            break
-        if time < min(earliest[k] for k in missing):
-            continue
-        for key, _ in findings(records(db, time)):
-            if key in missing:
-                found[key] = time
-                missing.remove(key)
-    if missing:
-        raise ValueError("核验判断无法在披露及复核历史中重现")
-    return found
-
-
-def prior_amount_claim(g, row, ref, correction):
-    doc = document_node(row)
-    old = CORRECTION.fullmatch(correction["引句"])["old"]
-    start, end = ref["起点"], ref["终点"]
-    for match in AMOUNT_FIELD.finditer(row["正文"], start, end):
-        role, number, unit = match.groups()
-        if role == "合同金额" and number + unit == old:
-            return identifier("claim", doc, match.start(), match.end(), role)
-    # 人工从多金额原句中选定签约价时，保留机器原值并单列复核后的说法。
-    review = row.get("金额复核")
-    if review and review["记录"] and review["记录"][-1]["新值"] == old:
-        amount = row["金额"][0]
-        matter = identifier("matter", row["事项编号"])
-        c = add_claim(g, row, doc, matter, "复核合同金额", start, end, ref["引句"])
-        add_amount(g, c, amount["数值"], amount["单位"])
-        return c
-    raise ValueError(f'{row["编号"]} 缺少与更正对应的原金额说法')
-
-
 def add_assessments(g, db, rows):
-    current = dict(findings(rows))
-    available = first_available(db, rows, current)
     by_id = {row["编号"]: row for row in rows}
-    for key, link in current.items():
-        kind = link["关系"]
-        code, cls, old_action, new_action = RULES[kind]
-        old, new = link["依据"]
+    for detail in assessment_details(db, rows):
+        old, new = detail["旧依据"], detail["新依据"]
+        code, kind = detail["规则"], detail["关系"]
         old_row, new_row = by_id[old["材料"]], by_id[new["材料"]]
-        prior = identifier("claim", document_node(old_row), old["起点"], old["终点"], old_action)
-        if code == "R3":
-            prior = prior_amount_claim(g, old_row, old, new)
-        latest = identifier("claim", document_node(new_row), new["起点"], new["终点"], new_action)
-        node = individual(g, identifier("assessment", code, prior, latest), cls,
+        prior = identifier("claim", document_node(old_row), old["起点"], old["终点"], detail["旧动作"])
+        if detail["旧动作"] == "复核合同金额":
+            prior = add_claim(g, old_row, document_node(old_row), identifier("matter", old_row["事项编号"]),
+                              detail["旧动作"], old["起点"], old["终点"], old["引句"])
+            amount = old_row["金额"][0]
+            add_amount(g, prior, amount["数值"], amount["单位"])
+        latest = identifier("claim", document_node(new_row), new["起点"], new["终点"], detail["新动作"])
+        node = individual(g, identifier("assessment", code, prior, latest), V[detail["类型"]],
                           f'{code} {kind}（{old["材料"]} → {new["材料"]}）')
         for prop, claim in ((V.priorClaim, prior), (V.newClaim, latest)):
             excerpt = g.value(claim, V.citesExcerpt)
@@ -243,8 +184,8 @@ def add_assessments(g, db, rows):
             g.add((node, prop, claim))
             g.add((node, V.basis, excerpt))
         g.add((node, V.ruleId, Literal(code)))
-        g.add((node, RDFS.comment, Literal(link["说明"], lang="zh")))
-        timestamp = available[key].replace(" ", "T") + ":00+08:00"
+        g.add((node, RDFS.comment, Literal(detail["说明"], lang="zh")))
+        timestamp = detail["首次可用"].replace(" ", "T") + ":00+08:00"
         g.add((node, V.availableAt, Literal(timestamp, datatype=XSD.dateTime)))
 
 

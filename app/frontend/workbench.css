@@ -446,3 +446,18 @@ p[role=status]:not(:empty) {
     padding:16px;
   }
 }
+
+.assessment {
+  border:1px solid #cbdcd9;
+  border-radius:8px;
+  margin:.75rem 0;
+  padding:.8rem 1rem;
+}
+.assessment summary { cursor:pointer; line-height:1.7; }
+.assessment summary span { color:#17655d; text-decoration:underline; white-space:nowrap; }
+.assessment[open] { background:#f5faf9; }
+.evidence-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.evidence-pair > div { background:white; border-left:3px solid #42877d; padding:.75rem; overflow-wrap:anywhere; }
+.evidence-pair small { display:block; }
+.evidence-pair blockquote { margin:.5rem 0; padding:0; border:0; }
+@media (max-width:780px) { .evidence-pair { grid-template-columns:1fr; } }
