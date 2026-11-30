@@ -18,8 +18,8 @@ def disclosure_chart(rows, day):
 
 
 def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
-    titles = {"home":"研究总览", "queue":"复核中心", "imports":"材料录入", "briefs":"研究简报", "history":"历史回看"}
-    symbols = ["▦", "◉", "⊞", "▤", "◷"]
+    titles = {"home":"研究总览", "research":"研究问答", "queue":"复核中心", "imports":"材料录入", "briefs":"研究简报", "history":"历史回看"}
+    symbols = ["▦", "◇", "◉", "⊞", "▤", "◷"]
     nav = "".join(f'<a href="#{key}"><b aria-hidden="true">{icon}</b>{label}</a>'
                   for (key,label), icon in zip(titles.items(), symbols))
     latest = rows[-1]["发布时间"] if rows else ""
@@ -47,7 +47,7 @@ def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>上市事项研究台</title><style>{style}</style></head><body>
 <aside><div class="brand"><i aria-hidden="true">≋</i>上市事项研究台</div><nav aria-label="工作台导航">{nav}</nav>
-<footer><span class="lamp"></span>本机工作库 <small>V4.8</small></footer></aside>
+<footer><span class="lamp"></span>本机工作库 <small>V4.11</small></footer></aside>
 <main><header><span>研究工作台　/　<b id="breadcrumb">研究总览</b></span><a class="cta" href="#imports">＋ 录入材料</a></header>
 {tools}<div id="home" data-view><div class="heading"><h1>研究总览</h1><small>{'历史截面　'+escape(cutoff) if cutoff else '最近披露　'+escape(latest or '暂无')}</small></div>
 <div class="hero"><div class="stats">{stats}</div>{disclosure_chart(rows,end)}</div>

@@ -54,3 +54,70 @@ for (const button of filters) {
 }
 window.addEventListener("hashchange", route);
 route();
+
+const askForm = document.getElementById("ask-form");
+if (askForm) {
+    const fields = askForm.elements;
+    const result = document.getElementById("ask-result");
+    const submit = askForm.querySelector('[type="submit"]');
+    let revision = 0;
+    let previousIntent = "";
+    function invalidate() {
+        revision++;
+        result.replaceChildren();
+        submit.disabled = false;
+    }
+    function projects() {
+        const options = document.getElementById("project-options").content.querySelectorAll("option");
+        document.getElementById("projects").replaceChildren(
+            ...Array.from(options).filter(o => o.dataset.company === fields.company.value).map(o => o.cloneNode())
+        );
+    }
+    askForm.addEventListener("input", event => {
+        invalidate();
+        if (event.target === fields.company) {
+            fields.query.value = "";
+            projects();
+        }
+    });
+    for (const link of document.querySelectorAll("[data-ask-company]")) {
+        link.addEventListener("click", () => {
+            invalidate();
+            fields.company.value = link.dataset.askCompany;
+            projects();
+            fields.query.value = link.dataset.askQuery;
+            fields.until.value = link.dataset.askUntil.replace(" ", "T");
+        });
+    }
+    result.addEventListener("click", event => {
+        const choice = event.target.closest("[data-choice]");
+        if (choice) {
+            fields.query.value = choice.dataset.choice;
+            askForm.requestSubmit();
+        }
+    });
+    askForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const request = ++revision;
+        const data = new URLSearchParams(new FormData(askForm));
+        data.set("previous_intent", previousIntent);
+        result.textContent = "正在核对当前时点的材料…";
+        submit.disabled = true;
+        try {
+            const response = await fetch("/ask", {method:"POST", body:data});
+            const html = await response.text();
+            if (revision !== request) return;
+            if (response.ok || response.status === 400) {
+                result.innerHTML = html;
+                const answer = result.querySelector("[data-intent]");
+                if (answer) previousIntent = answer.dataset.intent;
+            } else {
+                result.textContent = "查询未完成，请刷新页面后重试。";
+            }
+        } catch {
+            if (revision === request) result.textContent = "无法连接本机工作台。";
+        } finally {
+            if (revision === request) submit.disabled = false;
+        }
+    });
+}

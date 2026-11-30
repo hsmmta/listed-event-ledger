@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 
+from src.common.citations import quote_anchor
 from src.research_planner import check_plan, model_plan, offline_plan
 from src.research_tools import open_snapshot
 from src.verify.amount_review import DEFAULT_DB
@@ -19,6 +20,7 @@ class AgentRun:
         self.calls = []
         self.evidence = {}
         self.pending = []
+        self.edges = []
 
     def call(self, tool, **params):
         result = self.snapshot.call(tool, **params)
@@ -71,6 +73,10 @@ class AgentRun:
                 self.pending.append(doc + "：" + source["待核原因"])
                 continue
             chain = [self.cite(key)["材料"] for key in source["证据链"]]
+            for parent, child in zip(source["证据链"], source["证据链"][1:]):
+                edge = {"起点": child, "关系": "引用上游", "终点": parent}
+                if edge not in self.edges:
+                    self.edges.append(edge)
             roots[chain[0]].append(" → ".join(chain))
         missing = sorted(requested - documents)
         if missing:
@@ -88,6 +94,11 @@ class AgentRun:
         return conclusion + " " + "。".join(lines) + "。"
 
     def amount(self, state, traced):
+        if not re.search(r"[0-9]\s*(?:亿元|万元|元)", state["披露摘要"]) and not any(
+            item["规则"] == "R3" for item in state["核验"]
+        ):
+            self.pending.append("当前披露未给出可核对的合同金额")
+            return "合同金额及其变化原因待核。"
         for claim, source in traced:
             self.cite(source["本篇证据编号"])
             if source["状态"] == "待核":
@@ -95,17 +106,28 @@ class AgentRun:
             for key in source["证据链"]:
                 self.cite(key)
         changes = [item for item in state["核验"] if item["规则"] == "R3"]
-        if changes:
-            # 保留每次已核验的更正，而非把不同披露的金额相减后推测原因。
-            lines = []
-            for item in changes:
-                old = self.cite(item["旧证据编号"])
-                new = self.cite(item["新证据编号"])
-                lines.append(f'{new["材料"]} 更正 {old["材料"]} 的原披露。{item["说明"]}。')
+        lines = []
+        for item in changes:
+            old = self.cite(item["旧证据编号"])
+            new = self.cite(item["新证据编号"])
+            self.edges.append({"起点": new["证据编号"], "关系": "公司更正原披露", "终点": old["证据编号"],
+                               "时间": item["首次可用"]})
+            lines.append(f'{new["材料"]} 更正 {old["材料"]} 的原披露。{item["说明"]}。')
+        for edit in state["金额修订"]:
+            key = quote_anchor(state["材料"], edit["起点"], edit["终点"])
+            self.cite(key)
+            change = f'{edit["原值"]} → {edit["新值"]}'
+            self.edges.append({"起点文字": "人工复核 " + change, "关系": "复核依据", "终点": key,
+                               "时间": edit["处理时间"]})
+            lines.append(f'{state["材料"]} 的抽取值经研究者复核：{change}。处理人：{edit["处理人"]}；'
+                         f'处理时间：{edit["处理时间"]}；依据：{edit["理由"]}。')
+        if lines:
             return " ".join(lines)
         for key in state["证据编号"]:
             self.cite(key)
         self.pending.extend(state["待核原因"])
+        if any("机器抽取值待核" in reason for reason in state["待核原因"]):
+            return f'{state["材料"]} 的同一句包含多个金额，目前仅有机器抽取候选，签约金额仍待人工复核。'
         self.pending.append("当前截面未找到能唯一对应原公告的公司金额更正")
         return f'{state["口径"]}（{state["材料"]}）：{state["披露摘要"]}。尚无充分依据解释为公司更正。'
 
@@ -147,16 +169,22 @@ class AgentRun:
         return self.amount(state, traced), []
 
 
-def ask(snapshot, question, company, query, mode="offline"):
+FOLLOW_UPS = {"金额": "合同金额为何变化？", "出处": "这些说法是否同源？", "签署": "当时签没签？"}
+
+
+def ask(snapshot, question, company, query, mode="offline", previous_intent=""):
     if not all(isinstance(value, str) and value.strip() for value in (question, company, query)):
         raise ValueError("需要问题、公司和事项检索词")
     if mode not in {"offline", "model"}:
         raise ValueError("未知的规划模式")
-    plan = model_plan(question) if mode == "model" else offline_plan(question)
+    effective = question.strip()
+    if re.fullmatch(r"(?:那么?|这|换到)?(?:这个项目|这个|这家公司|这家|现在|当时|后来|这个时点)?呢[？?]?", effective):
+        effective = FOLLOW_UPS.get(previous_intent, effective)
+    plan = model_plan(effective) if mode == "model" else offline_plan(effective)
     intent, tools = check_plan(plan)
     run = AgentRun(snapshot)
     conclusion, candidates = run.execute(intent, tools, company, query, question)
-    return {"截至": snapshot.cutoff, "公司": company, "检索词": query, "问题": question,
+    return {"局部关系": run.edges, "实际提问": effective, "截至": snapshot.cutoff, "公司": company, "检索词": query, "问题": question,
             "模式": mode, "意图": intent, "计划": tools, "结论": conclusion, "候选": candidates,
             "证据": list(run.evidence.values()), "待核原因": list(dict.fromkeys(run.pending)),
             "调用记录": run.calls}

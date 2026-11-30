@@ -6,10 +6,13 @@ import sqlite3
 import webbrowser
 from contextlib import closing
 from html import escape
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
+from app.research import research_form, research_result
+from src.research_agent import ask
+from src.research_tools import open_snapshot
 from app.brief import brief, brief_form
 
 from app.preview import report, review_anchor
@@ -85,9 +88,24 @@ def make_server(db_path, port=0):
                 db.execute("BEGIN")
                 rows = records(db, cutoff)
                 assessments = list(assessment_details(db, rows))
-            data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff),
+            data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff)
+                          + research_form(rows, cutoff, token),
                           review_token=None if cutoff else token, interactive=True, assessments=assessments).encode()
             self.html_response(data)
+
+        def answer_question(self, form):
+            try:
+                params = {key: form[key][0].strip() for key in ("company", "query", "until", "question", "mode")}
+                if any(not value or len(value) > 2000 for value in params.values()):
+                    raise ValueError("请填写公司、事项、时点和问题，每项最多 2000 字")
+                with open_snapshot(db_path, params.pop("until")) as snapshot:
+                    result = ask(snapshot, **params, previous_intent=form.get("previous_intent", [""])[0])
+                    start = next((r["发布时间"][:10] + " 00:00" for r in snapshot.rows
+                                  if r["公司"] == params["company"]), None)
+                html = research_result(result, start)
+            except (KeyError, ValueError, sqlite3.Error) as exc:
+                return self.html_response(f"<p>查询失败：{escape(str(exc))}</p>".encode(), 400)
+            self.html_response(html.encode())
 
         def show_brief(self, query):
             company = query.get("company", [""])[0].strip()
@@ -114,7 +132,7 @@ def make_server(db_path, port=0):
             self.wfile.write(data)
 
         def do_POST(self):
-            if self.path not in ("/import", "/amount-review") and self.path not in EXAMPLES:
+            if self.path not in ("/ask", "/import", "/amount-review") and self.path not in EXAMPLES:
                 return self.send_error(404)
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -125,6 +143,8 @@ def make_server(db_path, port=0):
             form = parse_qs(self.rfile.read(size).decode("utf-8", "replace"))
             if form.get("token") != [token]:
                 return self.send_error(403)
+            if self.path == "/ask":
+                return self.answer_question(form)
             if self.path == "/amount-review":
                 doc = form.get("document", [""])[0]
                 try:
@@ -157,7 +177,7 @@ def make_server(db_path, port=0):
             self.send_header("Location", "/?" + urlencode({"notice": message}) + fragment)
             self.end_headers()
 
-    return HTTPServer(("127.0.0.1",port), Handler)
+    return ThreadingHTTPServer(("127.0.0.1",port), Handler)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

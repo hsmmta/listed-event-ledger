@@ -461,3 +461,12 @@ p[role=status]:not(:empty) {
 .evidence-pair small { display:block; }
 .evidence-pair blockquote { margin:.5rem 0; padding:0; border:0; }
 @media (max-width:780px) { .evidence-pair { grid-template-columns:1fr; } }
+
+.ask-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0 16px; }
+#ask-form input:not([type=hidden]), #ask-form select { width:100%; box-sizing:border-box; }
+#ask-result article { border-top:2px solid #27645b; margin-top:18px; }
+#ask-result button { margin:4px; }
+.ask-conclusion { font-size:1.08rem; }
+.relation-list { display:grid; gap:8px; }
+.relation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; background:#eff5f1; }
+.relation b { border:1px solid var(--line); border-radius:5px; padding:5px 9px; background:white; }

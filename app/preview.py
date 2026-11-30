@@ -223,7 +223,9 @@ def report(rows, cutoff, controls="", review_token=None, interactive=False, asse
         if assessments is not None:
             params = urlencode(dict(company=company, start=events[0]["发布时间"][:10] + " 00:00", end=end))
             parts.append(f'<p>披露截至 {escape(end)} · <a href="#history">切换历史时点</a> · '
-                         f'<a href="/brief?{escape(params)}">查看同一时点的公司简报</a></p>')
+                         f'<a href="/brief?{escape(params)}">查看同一时点的公司简报</a> · '
+                         f'<a href="#research" data-ask-company="{escape(company)}" data-ask-query="{escape(matter_id)}" '
+                         f'data-ask-until="{escape(end)}">就此事项提问</a></p>')
             for event in reversed(events):
                 parts.extend(assessment_panel(d) for d in detail_by_doc[event["编号"]])
         parts.append("<h3>披露时间线</h3>")
