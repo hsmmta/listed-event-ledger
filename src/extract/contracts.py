@@ -2,6 +2,7 @@ import re
 
 SIGNING_TOPIC = re.compile(r"(?:签署|签订)(?:情况|事宜|进展)")
 
+NEGATED_PARTY_SIGNING = re.compile(r"(?:尚未|未曾|并未|没有|未)(?:与|同|和)(?:(?!但|已经|已与|而是)[^，。；、！？\n]){1,24}?(?:正式)?(?:签订|签署|签约)")
 AMOUNT_FIELD = re.compile(r"(合同金额|项目总投资|金额)(?:约为|为|约|达)?\s*([0-9.,]+)\s*(亿元|万元|元)")
 
 
@@ -33,7 +34,7 @@ def extract(source, body):
         action_text = SIGNING_TOPIC.sub("，", quote)
         if "候选人" in quote:
             actions.append("候选")
-        if re.search(r"(?:尚未|未曾|并未|没有|未)(?:正式)?(?:签订|签署|签约)", action_text):
+        if NEGATED_PARTY_SIGNING.search(action_text) or re.search(r"(?:尚未|未曾|并未|没有|未)(?:正式)?(?:签订|签署|签约)", action_text):
             actions.append("尚未签约")
         elif re.search(r"(?:拟|预计|计划|有望|拟于|将)[^，。；]{0,24}(?:签订|签署|签约)", action_text):
             actions.append("拟签约")

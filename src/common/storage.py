@@ -6,8 +6,10 @@ from src.link.resolve import resolve, stable_id
 from src.verify.amount_review import apply_reviews, initialize_reviews
 from src.verify.sources import trace
 from src.verify.contracts import verify
-from src.extract.contracts import SIGNING_TOPIC, extract
+from src.extract.contracts import NEGATED_PARTY_SIGNING, SIGNING_TOPIC, extract
 
+
+SCHEMA_VERSION = 4
 
 DDL = """
 CREATE TABLE IF NOT EXISTS documents(
@@ -40,17 +42,19 @@ def link_document(db, document_id, result):
 def initialize(db):
     db.executescript(DDL)
     initialize_reviews(db)
-    if db.execute("PRAGMA user_version").fetchone()[0] >= 3:
+    if db.execute("PRAGMA user_version").fetchone()[0] >= SCHEMA_VERSION:
         return
     with db:
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version >= 3:
+        if version >= SCHEMA_VERSION:
             return
         rows = db.execute("SELECT id, source, body, result FROM documents ORDER BY published, id")
         for document_id, source, body, stored in rows:
-            earnings = extract_earnings(source, body)
-            if earnings or (version < 2 and SIGNING_TOPIC.search(body)):
+            earnings = extract_earnings(source, body) if version < 3 else None
+            if earnings or (version < 2 and SIGNING_TOPIC.search(body)) or (
+                NEGATED_PARTY_SIGNING.search(body) and not extract_earnings(source, body)
+            ):
                 result = earnings or extract(source, body)
                 db.execute("UPDATE documents SET result=? WHERE id=?",
                            (json.dumps(result, ensure_ascii=False), document_id))
@@ -60,7 +64,7 @@ def initialize(db):
             else:
                 continue
             link_document(db, document_id, result)
-        db.execute("PRAGMA user_version = 3")
+        db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def records(db, until):

@@ -10,6 +10,25 @@ from src.ingest.materials import ingest
 
 
 class FirstVersionAcceptance(unittest.TestCase):
+    def test_negation_with_counterparty_survives_database_upgrade(self):
+        rows = sample("岚泽冷链试用.json")
+        with closing(sqlite3.connect(":memory:")) as db:
+            initialize(db)
+            ingest(db, rows)
+            def actions():
+                return [claim["动作"] for claim in records(db, "2026-11-25 09:00")[-1]["说法"]]
+
+            self.assertEqual(actions(), ["候选", "尚未签约"])
+            stored = json.loads(db.execute("SELECT result FROM documents WHERE id='T72'").fetchone()[0])
+            stored["说法"][-1]["动作"] = "称已签约"
+            db.execute("UPDATE documents SET result=? WHERE id='T72'", (json.dumps(stored),))
+            db.execute("PRAGMA user_version=3")
+            db.commit()
+            initialize(db)
+            self.assertEqual(actions(), ["候选", "尚未签约"])
+            signed = records(db, "2026-11-25 10:30")[-1]
+            self.assertIn("称已签约", [claim["动作"] for claim in signed["说法"]])
+
     def test_signature_update_at_disclosure_minute(self):
         materials = sample("A1-A3.json")
         with closing(sqlite3.connect(":memory:")) as db:

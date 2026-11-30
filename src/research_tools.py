@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 import sqlite3
 
 from src.common.citations import quote_anchor
-from src.common.storage import records, stamp
+from src.common.storage import SCHEMA_VERSION, records, stamp
 from src.extract.contracts import AMOUNT_FIELD
 from src.verify import amount_review
 from src.verify.assessments import assessment_details
@@ -36,7 +36,7 @@ def open_snapshot(path, until):
             db.execute("ATTACH DATABASE ? AS audit", (audit.as_uri() + "?mode=ro",))
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
-        if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+        if db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             raise ValueError("请先通过工作台打开并升级旧工作库")
         yield ResearchSnapshot(db, cutoff)
 
