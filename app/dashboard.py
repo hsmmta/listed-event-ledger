@@ -18,8 +18,8 @@ def disclosure_chart(rows, day):
 
 
 def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
-    titles = {"home":"研究总览", "research":"研究问答", "queue":"复核中心", "imports":"材料录入", "briefs":"研究简报", "history":"历史回看"}
-    symbols = ["▦", "◇", "◉", "⊞", "▤", "◷"]
+    titles = {"home":"研究总览", "graph":"全局图谱", "research":"研究问答", "queue":"复核中心", "imports":"材料录入", "briefs":"研究简报", "history":"历史回看"}
+    symbols = ["▦", "⌘", "◇", "◉", "⊞", "▤", "◷"]
     nav = "".join(f'<a href="#{key}"><b aria-hidden="true">{icon}</b>{label}</a>'
                   for (key,label), icon in zip(titles.items(), symbols))
     latest = rows[-1]["发布时间"] if rows else ""
@@ -44,12 +44,14 @@ def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
     queue = [] if tasks or pending else ["<p>当前截面没有待核任务。</p>"]
     style = (ASSETS / "workbench.css").read_text(encoding="utf-8")
     script = (ASSETS / "workbench.js").read_text(encoding="utf-8")
+    style += (ASSETS / "graph.css").read_text(encoding="utf-8")
+    graph_panel = (ASSETS / "graph.html").read_text(encoding="utf-8").replace("{{cutoff}}", escape(cutoff or "").replace(" ", "T"))
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>上市事项研究台</title><style>{style}</style></head><body>
 <aside><div class="brand"><i aria-hidden="true">≋</i>上市事项研究台</div><nav aria-label="工作台导航">{nav}</nav>
-<footer><span class="lamp"></span>本机工作库 <small>V4.12</small></footer></aside>
+<footer><span class="lamp"></span>本机工作库 <small>V4.13</small></footer></aside>
 <main><header><span>研究工作台　/　<b id="breadcrumb">研究总览</b></span><a class="cta" href="#imports">＋ 录入材料</a></header>
-{tools}<div id="home" data-view><div class="heading"><h1>研究总览</h1><small>{'历史截面　'+escape(cutoff) if cutoff else '最近披露　'+escape(latest or '暂无')}</small></div>
+{graph_panel}{tools}<div id="home" data-view><div class="heading"><h1>研究总览</h1><small>{'历史截面　'+escape(cutoff) if cutoff else '最近披露　'+escape(latest or '暂无')}</small></div>
 <div class="hero"><div class="stats">{stats}</div>{disclosure_chart(rows,end)}</div>
 <div class="columns"><section class="box"><h2>事项追踪</h2><input id="search" type="search" aria-label="搜索公司、项目或合同编号" placeholder="搜索公司、项目或合同编号">
 <div class="filters" aria-label="事件类型"><button aria-pressed="true">全部</button><button aria-pressed="false">合同</button><button aria-pressed="false">业绩</button></div>
@@ -57,4 +59,4 @@ def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
 <section class="box feed"><h2>最近披露</h2>{''.join(feed) or '<p>暂无披露材料。</p>'}</section></div></div>
 <section id="queue" data-view class="box"><h1>复核中心</h1>{summary}{''.join(queue)}</section>
 {evidence}
-</main><script>{script}</script></body></html>"""
+</main><script>{script}</script><script src="/assets/graph.js" defer></script></body></html>"""

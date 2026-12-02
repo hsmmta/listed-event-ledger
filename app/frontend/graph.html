@@ -1,0 +1,27 @@
+<section id="graph" data-view>
+  <div class="heading"><h1>全局图谱</h1><span id="graph-count" aria-live="polite"></span></div>
+  <div class="graph-bar">
+    <div class="graph-modes" role="group" aria-label="图谱视图">
+      <button type="button" data-mode="overview" aria-pressed="true">全库概览</button>
+      <button type="button" data-mode="evidence" aria-pressed="false">证据明细</button>
+    </div>
+    <form action="/#graph" method="get"><label>披露截至 <input type="datetime-local" name="until" value="{{cutoff}}"></label>
+      <button>查看</button><a href="/#graph">最新</a></form>
+  </div>
+  <div class="graph-layout">
+    <div class="graph-stage">
+      <div id="graph-canvas" aria-label="全库关系网络，滚轮缩放，拖动平移"></div>
+      <div class="graph-controls"><button type="button" data-zoom="out" aria-label="缩小">−</button>
+        <button type="button" data-zoom="in" aria-label="放大">＋</button>
+        <button type="button" data-zoom="fit">全图</button></div>
+      <div id="graph-status" role="status">正在加载图谱…</div>
+    </div>
+    <div class="graph-inspector">
+      <label for="graph-search">查找节点</label>
+      <input id="graph-search" type="search" placeholder="公司、事项或材料编号">
+      <div id="graph-matches"></div>
+      <div id="graph-detail"></div>
+    </div>
+  </div>
+  <div id="graph-legend" aria-label="节点类型"></div>
+</section>

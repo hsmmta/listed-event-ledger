@@ -1,0 +1,27 @@
+#graph {padding:0;background:transparent;border:0;box-shadow:none}
+#graph .heading {gap:12px;flex-wrap:wrap}
+#graph-count {font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.graph-bar,.graph-modes,.graph-bar form,.graph-controls,#graph-legend {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.graph-bar {justify-content:space-between;margin-bottom:15px}
+.graph-bar form {margin:0;background:transparent;padding:0}
+.graph-bar label {margin:0;font-size:13px}
+.graph-bar input {width:auto}
+.graph-modes {gap:2px;padding:3px;border:1px solid #c7d7ce;border-radius:8px;background:#e6eee7}
+.graph-modes button,.graph-controls button {background:white;color:#254640;border:1px solid #ccd8d0;padding:6px 11px}
+.graph-modes button {border:0;background:transparent}
+.graph-modes [aria-pressed="true"] {background:#214e46;color:white}
+.graph-layout {display:grid;grid-template-columns:minmax(0,1fr) 230px;border:1px solid #c7d7ce;border-radius:12px;overflow:hidden;background:white}
+.graph-stage {min-width:0;position:relative;background-color:#f8faf5;background-image:radial-gradient(#d5ded2 .9px,transparent .9px);background-size:18px 18px}
+#graph-canvas {height:clamp(450px,65vh,740px);width:100%;touch-action:none}
+.graph-controls {position:absolute;bottom:12px;left:12px;gap:3px}
+#graph-status {position:absolute;top:12px;left:12px;max-width:90%;background:white;padding:6px 12px;color:#31534b;border-radius:5px}
+#graph-status:empty {display:none}
+.graph-inspector {padding:18px 15px;border-left:1px solid #d2ded6;max-height:clamp(450px,65vh,740px);overflow:auto}
+.graph-inspector label {font-weight:650}
+.graph-inspector h2 {font-size:18px;margin:18px 0 8px;overflow-wrap:anywhere}
+.graph-inspector p {font-size:13px;margin:7px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.graph-inspector small {display:block;font-size:11px;margin-top:12px}
+#graph-matches button,#graph-detail button {display:block;text-align:left;background:none;color:#255c50;border:0;border-bottom:1px solid #e5ebe5;width:100%;font-size:13px;border-radius:0;padding:6px 1px;overflow-wrap:anywhere}
+#graph-legend {padding:12px 0;color:var(--muted);font-size:12px;gap:16px}
+#graph-legend i {display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+@media(max-width:900px){.graph-layout{grid-template-columns:minmax(0,1fr)}.graph-inspector{max-height:300px;border-left:0;border-top:1px solid #d2ded6}#graph-canvas{height:440px}}

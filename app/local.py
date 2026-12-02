@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
+from app.dashboard import ASSETS
 from app.research import research_form, research_result
 from src.research_agent import ask
 from src.research_tools import open_snapshot
@@ -78,7 +79,11 @@ def make_server(db_path, port=0):
             url = urlsplit(self.path)
             if url.path == "/brief":
                 return self.show_brief(parse_qs(url.query))
-            if url.path != "/":
+            assets = {"/assets/cytoscape.js": "vendor/cytoscape-3.32.1.min.js",
+                      "/assets/graph.js": "graph.js"}
+            if url.path in assets:
+                return self.respond((ASSETS / assets[url.path]).read_bytes(), "text/javascript; charset=utf-8")
+            if url.path not in ("/", "/api/graph"):
                 return self.send_error(404)
             query = parse_qs(url.query)
             cutoff = query.get("until", [""])[0].replace("T", " ")
@@ -88,6 +93,16 @@ def make_server(db_path, port=0):
                 return self.send_error(400, "Invalid date")
             with closing(sqlite3.connect(db_path)) as db:
                 db.execute("BEGIN")
+                if url.path == "/api/graph":
+                    try:
+                        from app.graph_view import graph_data
+                        payload = graph_data(db, cutoff)
+                    except ModuleNotFoundError as exc:
+                        if exc.name != "rdflib":
+                            raise
+                        payload = {"error": "图谱需要 RDFLib。在项目目录运行 python -m pip install -r requirements-graph.txt 后刷新。"}
+                        return self.respond(json.dumps(payload).encode(), "application/json", 503)
+                    return self.respond(json.dumps(payload, ensure_ascii=False).encode(), "application/json")
                 rows = records(db, cutoff)
                 assessments = list(assessment_details(db, rows))
             data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff)
@@ -124,10 +139,13 @@ def make_server(db_path, port=0):
             self.html_response(data, filename=name)
 
         def html_response(self, data, status=200, filename=""):
+            self.respond(data, "text/html; charset=utf-8", status, filename)
+
+        def respond(self, data, content_type, status=200, filename=""):
             self.send_response(status)
             if filename:
                 self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(filename, safe=""))
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
