@@ -58,10 +58,10 @@ def ingest_batch(db, rows, *, only=None, origin="程序导入"):
     counts = dict.fromkeys(["新增", "重复", "失败"], 0)
     errors = []
     selected = enumerate(rows, 1) if only is None else [(only, rows[only - 1])]
-    received = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
     with db:
         if not db.in_transaction:
             db.execute("BEGIN IMMEDIATE")
+        received = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
         ontology = ontology_revision()
         batch_id = db.execute("INSERT INTO intake_batches(received,origin,ontology) VALUES(?,?,?)",
                               (received, origin, ontology)).lastrowid

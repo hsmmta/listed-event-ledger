@@ -5,6 +5,7 @@ from html import escape
 
 from src.verify.judgment import judgment
 from app.preview import STYLE
+from src.common.replay import Replay
 from src.common.storage import records
 
 
@@ -28,9 +29,9 @@ def section(title, lines, empty):
     return f"<section><h2>{title}</h2>" + (f"<ul>{items}</ul>" if items else f"<p>{empty}</p>") + "</section>"
 
 
-def brief(db, company, start, end):
-    earlier = {r["编号"]: r for r in records(db, start) if r["公司"] == company}
-    rows = [r for r in records(db, end) if r["公司"] == company]
+def brief(db, company, start, end, replay=Replay()):
+    earlier = {r["编号"]: r for r in records(db, start, replay) if r["公司"] == company}
+    rows = [r for r in records(db, end, replay) if r["公司"] == company]
     changes, pending, current = [], [], []
     groups = defaultdict(list)
     sources = {}
@@ -48,7 +49,8 @@ def brief(db, company, start, end):
         if row["事项编号"]:
             groups[row["事项编号"]].append(row)
         if not old:
-            changes.append(f'{row["发布时间"]} · {escape(row["材料性质"])} · {escape(judgment(row))} {ref}')
+            date_label = row["发布时间"] + (" · 接收 " + row["接收分钟"] if "接收分钟" in row else "")
+            changes.append(f'{date_label} · {escape(row["材料性质"])} · {escape(judgment(row))} {ref}')
         elif old["事项编号"] != row["事项编号"]:
             changes.append(f'事项归属更新 · {escape(old["事项编号"] or "待核")} → '
                            f'{escape(row["事项编号"] or "待核")} {ref}')
@@ -63,7 +65,7 @@ def brief(db, company, start, end):
         for finding in row["出处判断"]:
             if not finding["报道链"]:
                 problems.append(finding["说明"])
-            elif not old and len(finding["报道链"]) > 1:
+            elif len(finding["报道链"]) > 1 and (not old or finding not in old["出处判断"]):
                 origin = finding["报道链"][0]["材料"]
                 if origin in index:
                     changes.append(f'转载所引原稿 {cite(index[origin])}，本次转述 {ref}')
@@ -107,7 +109,7 @@ def brief(db, company, start, end):
     return (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width, initial-scale=1"><title>{escape(company)}研究简报</title><style>{STYLE}'
             'li{margin:.45em 0}article:target{background:#fff4c2}@media print{section{padding:0}article{break-inside:avoid}}'
-            f'</style><h1>{escape(company)}研究简报</h1><p>{start} 至 {end}（本地时间，起点之后至终点）</p>'
+            f'</style><h1>{escape(company)}研究简报</h1><p>{start} 至 {end}（{replay.title}，本地时间，起点之后至终点）</p>'
             + section("期间变化", changes, "期间未发现新增披露或判断变化。")
             + section("截至期末的判断", current, "截至此时暂无可归属的事项。")
             + section("仍需核查", pending, "当前可见材料中没有已标记的待核问题。")

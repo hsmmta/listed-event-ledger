@@ -8,6 +8,9 @@
         claim:["说法","#7b70a4",17], excerpt:["证据片段","#8f9c9a",14],
         finding:["核验判断","#b45d48",24], other:["其他","#727d80",18]
     };
+    const params = new URLSearchParams(location.search);
+    const graphForm = panel.querySelector("form");
+    graphForm.elements.clock.value = params.get("clock") || "public";
     const overview = new Set(["company","matter","document","publisher"]);
     let network, data, busy = false, mode = "overview", fitNeeded = false;
     const detail = el("detail");
@@ -43,6 +46,19 @@
         if (d.anchor) {
             const link = append(detail,"a",d.group === "document" ? "查看材料原文 ↗" : "定位原文片段 ↗");
             link.href = "#" + d.anchor;
+        }
+        if (d.company && (data.last || params.has("batch"))) {
+            const query = new URLSearchParams(params);
+            query.set("until",data.until === "库内最新" ? [data.last,new Date().toLocaleString("sv-SE").slice(0,16)].sort().pop() : data.until);
+            query.set("askCompany",d.company);
+            query.set("askQuery",d.query);
+            const question = d.question;
+            query.set("question",question);
+            append(detail,"a","就此材料提问").href = "/?" + query + "#research";
+            const brief = new URLSearchParams({company:d.company,start:data.start+" 00:00",end:query.get("until")});
+            for (const key of ["clock","batch","side"]) if (params.has(key)) brief.set(key,params.get(key));
+            append(detail,"p","");
+            append(detail,"a","查看同一时点简报").href = "/brief?" + brief;
         }
         for (const [key,value] of d.attributes) {
             append(detail,"small",key);
@@ -88,6 +104,9 @@
                     "text-background-color":"#f8faf5","text-background-opacity":0.92,"text-background-padding":2}},
                 {selector:"edge",style:{width:1.4,"line-color":"#a2b5ab","target-arrow-color":"#92a99d",
                     "target-arrow-shape":"triangle","curve-style":"bezier","arrow-scale":0.7}},
+                {selector:"node[?changed]",style:{"border-width":4,"border-color":"#b66a12"}},
+                {selector:"edge[?changed]",style:{width:3,"line-color":"#bd701d","target-arrow-color":"#bd701d"}},
+                {selector:"node[?prior]",style:{"border-style":"dashed","border-width":4,"border-color":"#885684"}},
                 {selector:"edge.incident",style:{label:"data(label)","font-size":10,"text-rotation":"autorotate",
                     "text-background-color":"#f8faf5","text-background-opacity":1,"line-color":"#40776c"}},
                 {selector:".chosen",style:{"border-width":4,"border-color":"#dfad49"}},
@@ -114,6 +133,24 @@
         readableLabels();
         el("status").textContent = nodes.length ? "" : "当前时点没有材料。可在材料录入中导入，或调整披露时点。";
         el("count").textContent = data.until + "　·　" + nodes.length + " 个节点　/　" + edges.length + " 条关系";
+        const batchLine = el("batch");
+        batchLine.replaceChildren();
+        append(batchLine,"span",data.scope + "　·　已追溯报道起点 " + data.roots + " 份，出处待核 " + data.unknown + " 条说法。 ");
+        if (params.has("batch")) {
+            append(batchLine,"span",data.comparison === "已比较" ? "橙色标记本批"+data.direction+"，紫色虚线标记被对照的旧依据。 " : "本批缺少已记录的图谱差异。 ");
+            const alternate = new URLSearchParams(params);
+            const before = params.get("side")==="before";
+            alternate.set("side",before ? "after" : "before");
+            append(batchLine,"a",before ? "切到入库后" : "切到入库前").href="/?"+alternate+"#graph";
+            const clockSwitch = new URLSearchParams(params);
+            const received = clockSwitch.get("clock") === "received";
+            clockSwitch.set("clock",received ? "public" : "received");
+            append(batchLine,"a",received ? "　按公开口径看本批" : "　按接收口径看本批").href="/?"+clockSwitch+"#graph";
+        } else if (data.latestBatch) {
+            append(batchLine,"a","查看最近一批变化").href="/?batch="+data.latestBatch+"&clock="+graphForm.elements.clock.value+"#graph";
+        }
+        append(batchLine,"a","　选择其他批次").href="/batches";
+        if (graphForm.elements.clock.value === "received") append(batchLine,"small"," 按系统首次新增批次的接收分钟回放；旧库中接收时间未知的材料不计入。");
         const legend = el("legend");
         legend.replaceChildren();
         for (const group of new Set(nodes.map(n=>n.group))) {
@@ -143,7 +180,7 @@
                 document.head.append(script);
             });
             const query = new URLSearchParams(location.search);
-            const response = await fetch("/api/graph?" + new URLSearchParams({until:query.get("until") || ""}));
+            const response = await fetch("/api/graph?" + query);
             if (!response.ok && response.status !== 503) throw new Error("图谱读取失败，请刷新重试。");
             data = await response.json();
             if (data.error) throw new Error(data.error);

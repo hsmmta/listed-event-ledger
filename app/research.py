@@ -24,7 +24,7 @@ def research_form(rows, cutoff, token):
 <button type="submit">查询依据</button></form><div id="ask-result" aria-live="polite"></div></section>"""
 
 
-def research_result(answer, brief_start):
+def research_result(answer, brief_start, scope=None):
     refs = {r["证据编号"]: r for r in answer["证据"]}
 
     def source(key):
@@ -35,6 +35,11 @@ def research_result(answer, brief_start):
     parts = [f'<article data-intent="{escape(answer["意图"])}"><small>{escape(answer["公司"])} · '
              f'{escape(answer["检索词"])} · 截至 {escape(answer["截至"])}</small>',
              f'<h2>{escape(answer["实际提问"])}</h2><p class="ask-conclusion">{escape(answer["结论"])}</p>']
+    if scope:
+        clock = "系统已收到" if scope.get("clock") == "received" else "当时已公开"
+        batch = f' · 批次 {int(scope["batch"])}' if scope.get("batch") else ""
+        side = ("入库前" if scope.get("side") == "before" else "入库后") if batch else ""
+        parts.append(f'<small>{clock}{batch}{side}</small>')
     for reason in answer["待核原因"]:
         parts.append(f'<p class="pending">待核 · {escape(reason)}</p>')
     for item in answer["候选"]:
@@ -55,7 +60,7 @@ def research_result(answer, brief_start):
             parts.append(f'<blockquote>{escape(ref["原句"])}</blockquote><p>{source(key)} · '
                          f'{escape(ref["披露时间"])} · 第 {ref["起点"] + 1} 至 {ref["终点"]} 字</p>')
     if brief_start and refs and not answer["候选"]:
-        params = dict(company=answer["公司"], start=brief_start, end=answer["截至"])
+        params = dict(company=answer["公司"], start=brief_start, end=answer["截至"], **(scope or {}))
         parts.append(f'<p><a target="_blank" rel="noopener" href="/brief?{escape(urlencode(params))}">查看同一时点公司简报</a>'
                      f'　<a href="/brief?{escape(urlencode(dict(params, download=1)))}">下载公司简报</a></p>')
     steps = " → ".join(step["工具"] for step in answer["调用记录"])

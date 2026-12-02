@@ -5,9 +5,10 @@
       <button type="button" data-mode="overview" aria-pressed="true">全库概览</button>
       <button type="button" data-mode="evidence" aria-pressed="false">证据明细</button>
     </div>
-    <form action="/#graph" method="get"><label>披露截至 <input type="datetime-local" name="until" value="{{cutoff}}"></label>
-      <button>查看</button><a href="/#graph">最新</a></form>
+    <form action="/#graph" method="get"><label>回看口径 <select name="clock"><option value="public">当时已公开</option><option value="received">当时系统已收到</option></select></label><label>截至分钟 <input type="datetime-local" name="until" value="{{cutoff}}"></label>
+      <button>按时间查看</button><a href="/#graph">最新</a></form>
   </div>
+  <p id="graph-batch"></p>
   <div class="graph-layout">
     <div class="graph-stage">
       <div id="graph-canvas" aria-label="全库关系网络，滚轮缩放，拖动平移"></div>

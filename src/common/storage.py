@@ -1,6 +1,8 @@
 from datetime import datetime
 import json
 
+from src.common.replay import Replay
+
 from src.extract.earnings import extract_earnings
 from src.link.resolve import resolve, stable_id
 from src.verify.amount_review import apply_reviews, initialize_reviews
@@ -77,15 +79,33 @@ def initialize(db):
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
-def records(db, until):
-    query = """
-        SELECT id, published, source, body, result, matter_id
-        FROM documents LEFT JOIN document_matters ON documents.id = document_matters.document_id
-        WHERE published <= ? ORDER BY published, id
-    """
-    rows = [{"编号": k, "发布时间": t, "来源": s, "正文": b, **json.loads(result),
-             "事项编号": f"HT-{matter_id:04d}" if matter_id is not None else None}
-            for k, t, s, b, result, matter_id in db.execute(query, (until or "9999",))]
+def records(db, until, replay=Replay()):
+    until = replay.cutoff(until)
+    scoped = replay.batch or replay.clock == "received"
+    join = ""
+    received = "NULL"
+    conditions = ["d.published <= ?"]
+    args = [until or "9999"]
+    if scoped:
+        join = """LEFT JOIN intake_items i ON i.matched_id=d.id AND i.status='新增'
+                  LEFT JOIN intake_batches b ON b.id=i.batch_id"""
+        received = "substr(b.received,1,16)"
+        if replay.batch:
+            conditions.append("(b.id IS NULL OR b.id <= ?)")
+            args.append(replay.batch - int(replay.side == "before"))
+        if replay.clock == "received":
+            conditions.append(received + " <= ?")
+            args.append(until or "9999")
+    query = f"""SELECT d.id,d.published,d.source,d.body,d.result,m.matter_id,{received}
+                FROM documents d LEFT JOIN document_matters m ON d.id=m.document_id {join}
+                WHERE {' AND '.join(conditions)} ORDER BY d.published,d.id"""
+    rows = []
+    for key, published, source, body, result, matter, arrival in db.execute(query, args):
+        row = {"编号": key, "发布时间": published, "来源": source, "正文": body, **json.loads(result),
+               "事项编号": f"HT-{matter:04d}" if matter is not None else None}
+        if replay.clock == "received":
+            row["接收分钟"] = arrival
+        rows.append(row)
     resolve(rows)
     for row in rows:
         if row.get("事件类型") == "业绩" and not row["待复核"]:

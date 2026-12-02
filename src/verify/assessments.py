@@ -1,4 +1,5 @@
 """工作台和证据图共用的合同判断、两端引句及历史首次可用时间。"""
+from src.common.replay import Replay
 from src.common.storage import records
 from src.extract.contracts import AMOUNT_FIELD
 from src.verify.contracts import CORRECTION
@@ -25,11 +26,12 @@ def findings(rows):
                 yield key, link
 
 
-def first_available(db, rows, current):
+def first_available(db, rows, current, replay):
     # 后来的别名披露或人工复核也可能使两条旧说法首次匹配。
     # 只重算可能发生变化的分钟，用相同的工作台规则确认首次可见时间。
     missing = set(current)
     times = {row["发布时间"] for row in rows}
+    times.update(row["接收分钟"] for row in rows if "接收分钟" in row)
     times.update(edit["处理时间"][:16] for row in rows
                  for edit in row.get("金额复核", {}).get("记录", []))
     found = {}
@@ -39,7 +41,7 @@ def first_available(db, rows, current):
             break
         if time < min(earliest[k] for k in missing):
             continue
-        for key, _ in findings(records(db, time)):
+        for key, _ in findings(records(db, time, replay)):
             if key in missing:
                 found[key] = time
                 missing.remove(key)
@@ -60,9 +62,9 @@ def original_amount(row, ref, correction):
     raise ValueError(f'{row["编号"]} 缺少与更正对应的原金额说法')
 
 
-def assessment_details(db, rows):
+def assessment_details(db, rows, replay=Replay()):
     current = dict(findings(rows))
-    available = first_available(db, rows, current)
+    available = first_available(db, rows, current, replay)
     by_id = {row["编号"]: row for row in rows}
     for key, link in current.items():
         kind = link["关系"]

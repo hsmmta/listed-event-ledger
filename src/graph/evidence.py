@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 from rdflib import Graph, Literal, Namespace, OWL, RDF, RDFS, URIRef, XSD
 
 from src.verify.assessments import assessment_details
+from src.common.replay import Replay
 from src.common.storage import records
 from src.extract.contracts import AMOUNT_FIELD
 from src.link.resolve import stable_id
@@ -162,9 +163,9 @@ def build_graph(rows):
     return g
 
 
-def add_assessments(g, db, rows):
+def add_assessments(g, db, rows, replay=Replay()):
     by_id = {row["编号"]: row for row in rows}
-    for detail in assessment_details(db, rows):
+    for detail in assessment_details(db, rows, replay):
         old, new = detail["旧依据"], detail["新依据"]
         code, kind = detail["规则"], detail["关系"]
         old_row, new_row = by_id[old["材料"]], by_id[new["材料"]]
@@ -189,8 +190,8 @@ def add_assessments(g, db, rows):
         g.add((node, V.availableAt, Literal(timestamp, datatype=XSD.dateTime)))
 
 
-def snapshot_graph(db, until=None):
-    rows = records(db, until)
+def snapshot_graph(db, until=None, replay=Replay()):
+    rows = records(db, until, replay)
     # 工作台的 HT 编号取自 SQLite 行号。转成业务键，使重建工作库不改变导出标识。
     base = {f"HT-{i:04d}": stable_id((company, party), "项目", project)
             for i, company, party, project in db.execute("SELECT id,company,party,project FROM matters")}
@@ -198,7 +199,7 @@ def snapshot_graph(db, until=None):
         key = row["事项编号"]
         row["事项编号"] = base.get(key, key)
     graph = build_graph(rows)
-    add_assessments(graph, db, rows)
+    add_assessments(graph, db, rows, replay)
     # 展开本体声明的来源属性链，复核形成的说法也使用同一规则。
     chain = graph.value(V.claimFrom, OWL.propertyChainAxiom)
     if chain is not None and list(graph.items(chain)) == [V.citesExcerpt, V.excerptOf]:

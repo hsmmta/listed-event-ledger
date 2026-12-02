@@ -121,3 +121,26 @@ if (askForm) {
         }
     });
 }
+
+const replayQuery = new URLSearchParams(location.search);
+for (const key of ["clock", "batch", "side"]) {
+    if (!replayQuery.has(key)) continue;
+    for (const link of document.querySelectorAll('a[href^="/brief?"]')) {
+        const url = new URL(link.href);
+        url.searchParams.set(key, replayQuery.get(key));
+        link.href = url.href;
+    }
+    for (const form of document.querySelectorAll('#ask-form,form[action="/brief"]')) {
+        const field = document.createElement("input");
+        field.type = "hidden";
+        field.name = key;
+        field.value = replayQuery.get(key);
+        form.append(field);
+    }
+}
+if (askForm && replayQuery.get("askCompany")) {
+    askForm.elements.company.value = replayQuery.get("askCompany");
+    askForm.elements.company.dispatchEvent(new Event("input",{bubbles:true}));
+    askForm.elements.query.value = replayQuery.get("askQuery") || "";
+    askForm.elements.question.value = replayQuery.get("question") || "";
+}

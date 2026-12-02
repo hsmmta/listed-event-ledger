@@ -10,6 +10,9 @@ def changes_panel(report):
     if report["状态"] != "已比较":
         return "".join(parts) + f'<p>{escape(report["状态"])} · {escape(report["原因"])}</p></section>'
     parts.append(f'<p>新增 {report["新增"]["事实数"]} 条事实，移出 {report["移出"]["事实数"]} 条事实。</p>')
+    bid = int(report["批次"])
+    parts.append(f'<p><a href="/?batch={bid}#graph">在全局图查看本次变化</a>　'
+                 f'<a href="/?batch={bid}&amp;side=before#graph">查看入库前</a></p>')
     for direction in ("新增", "移出"):
         delta = report[direction]
         for item in delta["核验判断"]:

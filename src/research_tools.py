@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 import sqlite3
 
 from src.common.citations import quote_anchor
+from src.common.replay import Replay
 from src.common.storage import SCHEMA_VERSION, records, stamp
 from src.extract.contracts import AMOUNT_FIELD
 from src.verify import amount_review
@@ -25,7 +26,7 @@ PARAMETERS = {
 
 
 @contextmanager
-def open_snapshot(path, until):
+def open_snapshot(path, until, params=None):
     if not isinstance(until, str) or not until.strip():
         raise ValueError("需要明确的查询截止分钟")
     cutoff = stamp(until.replace("T", " "))
@@ -38,14 +39,16 @@ def open_snapshot(path, until):
         db.execute("BEGIN")
         if db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             raise ValueError("请先通过工作台打开并升级旧工作库")
-        yield ResearchSnapshot(db, cutoff)
+        replay = Replay.parse(db, params or {})
+        yield ResearchSnapshot(db, replay.cutoff(cutoff), replay)
 
 
 class ResearchSnapshot:
-    def __init__(self, db, cutoff):
+    def __init__(self, db, cutoff, replay=Replay()):
+        self.replay = replay
         self.db = db
         self.cutoff = cutoff
-        self.rows = records(db, cutoff)
+        self.rows = records(db, cutoff, replay)
         self.docs = {row["编号"]: row for row in self.rows}
         self.groups = defaultdict(list)
         self.evidence = {}
@@ -122,7 +125,7 @@ class ResearchSnapshot:
         official = [row for row in events if row["材料性质"] == "公告披露"]
         latest = (official or events)[-1]
         details = []
-        for item in assessment_details(self.db, self.rows):
+        for item in assessment_details(self.db, self.rows, self.replay):
             if self.docs[item["新依据"]["材料"]]["事项编号"] != matter_id:
                 continue
             detail = {key: item[key] for key in ("规则", "关系", "说明", "成立条件", "首次可用")}
@@ -171,7 +174,7 @@ class ResearchSnapshot:
         row = self.docs[doc]
         return {"状态": "已定位", "证据编号": evidence_id, "材料": doc, "来源": row["来源"],
                 "披露时间": row["发布时间"], "起点": start, "终点": end, "原句": row["正文"][start:end],
-                "工作台定位": "/?" + urlencode({"until": self.cutoff}) + "#" + evidence_id}
+                "工作台定位": "/?" + urlencode({"until": self.cutoff, **self.replay.params()}) + "#" + evidence_id}
 
 
 def main():

@@ -18,6 +18,7 @@ from src.research_tools import open_snapshot
 from app.brief import brief, brief_form
 
 from app.preview import report, review_anchor
+from src.common.replay import Replay
 from src.common.storage import initialize, records, stamp
 from src.ingest.materials import batch_record, ingest_batch, replay_payload
 from src.verify.assessments import assessment_details
@@ -111,21 +112,26 @@ def make_server(db_path, port=0):
                 return self.send_error(400, "Invalid date")
             with closing(sqlite3.connect(db_path)) as db:
                 db.execute("BEGIN")
+                try:
+                    replay = Replay.parse(db, query)
+                    cutoff = replay.cutoff(cutoff)
+                except ValueError:
+                    return self.send_error(400, "Invalid replay scope")
                 if url.path == "/api/graph":
                     try:
                         from app.graph_view import graph_data
-                        payload = graph_data(db, cutoff)
+                        payload = graph_data(db, cutoff, replay)
                     except ModuleNotFoundError as exc:
                         if exc.name != "rdflib":
                             raise
                         payload = {"error": "图谱需要 RDFLib。在项目目录运行 python -m pip install -r requirements-graph.txt 后刷新。"}
                         return self.respond(json.dumps(payload).encode(), "application/json", 503)
                     return self.respond(json.dumps(payload, ensure_ascii=False).encode(), "application/json")
-                rows = records(db, cutoff)
-                assessments = list(assessment_details(db, rows))
+                rows = records(db, cutoff, replay)
+                assessments = list(assessment_details(db, rows, replay))
             data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff)
                           + research_form(rows, cutoff, token),
-                          review_token=None if cutoff else token, interactive=True, assessments=assessments).encode()
+                          review_token=None if cutoff or replay.params() else token, interactive=True, assessments=assessments).encode()
             self.html_response(data)
 
         def answer_question(self, form):
@@ -133,11 +139,11 @@ def make_server(db_path, port=0):
                 params = {key: form[key][0].strip() for key in ("company", "query", "until", "question", "mode")}
                 if any(not value or len(value) > 2000 for value in params.values()):
                     raise ValueError("请填写公司、事项、时点和问题，每项最多 2000 字")
-                with open_snapshot(db_path, params.pop("until")) as snapshot:
+                with open_snapshot(db_path, params.pop("until"), form) as snapshot:
                     result = ask(snapshot, **params, previous_intent=form.get("previous_intent", [""])[0])
                     start = next((r["发布时间"][:10] + " 00:00" for r in snapshot.rows
                                   if r["公司"] == params["company"]), None)
-                html = research_result(result, start)
+                html = research_result(result, start, snapshot.replay.params())
             except (KeyError, ValueError, sqlite3.Error) as exc:
                 return self.html_response(f"<p>查询失败：{escape(str(exc))}</p>".encode(), 400)
             self.html_response(html.encode())
@@ -152,7 +158,14 @@ def make_server(db_path, port=0):
                 return self.html_response("<p>请选择公司及有效时点，比较起点须早于或等于截至时点。</p>".encode(), 400)
             with closing(sqlite3.connect(db_path)) as db:
                 db.execute("BEGIN")
-                data = brief(db, company, start, end).encode()
+                try:
+                    replay = Replay.parse(db, query)
+                    end = replay.cutoff(end)
+                    if start > end:
+                        raise ValueError
+                except ValueError:
+                    return self.html_response("回看口径或时点无效".encode(), 400)
+                data = brief(db, company, start, end, replay).encode()
             name = f"{company}-研究简报-{end[:10]}.html" if query.get("download") == ["1"] else ""
             self.html_response(data, filename=name)
 
