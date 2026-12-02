@@ -49,7 +49,7 @@ def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>上市事项研究台</title><style>{style}</style></head><body>
 <aside><div class="brand"><i aria-hidden="true">≋</i>上市事项研究台</div><nav aria-label="工作台导航">{nav}</nav>
-<footer><span class="lamp"></span>本机工作库 <small>V4.13</small></footer></aside>
+<footer><span class="lamp"></span>本机工作库 <small>V5.0</small></footer></aside>
 <main><header><span>研究工作台　/　<b id="breadcrumb">研究总览</b></span><a class="cta" href="#imports">＋ 录入材料</a></header>
 {graph_panel}{tools}<div id="home" data-view><div class="heading"><h1>研究总览</h1><small>{'历史截面　'+escape(cutoff) if cutoff else '最近披露　'+escape(latest or '暂无')}</small></div>
 <div class="hero"><div class="stats">{stats}</div>{disclosure_chart(rows,end)}</div>

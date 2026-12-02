@@ -21,6 +21,14 @@ CREATE TABLE IF NOT EXISTS matters(
  UNIQUE(company, party, project));
 CREATE TABLE IF NOT EXISTS document_matters(
  document_id TEXT PRIMARY KEY REFERENCES documents(id), matter_id INTEGER NOT NULL REFERENCES matters(id));
+CREATE TABLE IF NOT EXISTS intake_batches(
+ id INTEGER PRIMARY KEY, received TEXT NOT NULL, origin TEXT NOT NULL, ontology TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS intake_items(
+ batch_id INTEGER NOT NULL REFERENCES intake_batches(id), position INTEGER NOT NULL,
+ payload TEXT NOT NULL, acquired TEXT, fingerprint TEXT, matched_id TEXT, submitted_id TEXT,
+ status TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(batch_id, position));
+CREATE INDEX IF NOT EXISTS intake_identity ON intake_items(submitted_id) WHERE status IN ('新增','重复');
+
 """
 
 

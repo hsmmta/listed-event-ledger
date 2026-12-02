@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from app.dashboard import ASSETS
+from app.intake import intake_page
 from app.research import research_form, research_result
 from src.research_agent import ask
 from src.research_tools import open_snapshot
@@ -18,13 +19,14 @@ from app.brief import brief, brief_form
 
 from app.preview import report, review_anchor
 from src.common.storage import initialize, records, stamp
-from src.ingest.materials import ingest
+from src.ingest.materials import batch_record, ingest_batch, replay_payload
 from src.verify.assessments import assessment_details
 from src.verify.amount_review import DEFAULT_DB, correct_amount
 
 ROOT = Path(__file__).resolve().parents[1]
 
 EXAMPLES = {
+    "/intake-trial": ("V5.0-接入批次.json",),
     "/cold-chain-trial": ("岚泽冷链试用.json",),
     "/trial-examples": ("F01-F03.json",),
     "/review-example": ("R01-金额复核.json",),
@@ -41,13 +43,15 @@ def controls(token, cutoff, notice):
 <p role="status">{escape(notice)}</p>
 <section id="history"><h1>历史回看</h1><form method="get"><label>按披露时间回看（本地时间）
 <input type="datetime-local" name="until" value="{escape(cutoff.replace(" ","T"))}"></label>
-<button>查看该时点</button> <a href="/">查看全部</a></form></section><section id="imports"><h1>材料录入</h1>
+<button>查看该时点</button> <a href="/">查看全部</a></form></section><section id="imports"><h1>材料录入</h1><p><a href="/batches">查看导入批次与冲突记录</a></p>
 <details><summary>录入一份材料</summary><form method="post" action="/import">{secret}
 <label>材料编号 <input name="编号" required></label><label>披露时间 <input type="datetime-local" name="发布时间" required></label>
+<label>获取时间（可选，留空取本次接收时间） <input type="datetime-local" name="获取时间"></label>
 <label>发布来源 <input name="来源" required></label><label>正文 <textarea rows="4" name="正文" required></textarea></label>
 <button>导入并查看最新时间线</button></form></details>
 <details><summary>使用虚构样例</summary><form method="post" action="/examples">{secret}
 <button>导入八份公开示例</button></form>
+<form method="post" action="/intake-trial">{secret}<button>导入新增、重复与冲突示例</button></form>
 <form method="post" action="/cold-chain-trial">{secret}<button>导入岚泽冷链试用材料</button></form>
 <form method="post" action="/trial-examples">{secret}<button>导入第四阶段试用示例</button></form>
 <form method="post" action="/review-example">{secret}<button>导入人工金额复核示例</button></form>
@@ -77,6 +81,20 @@ def make_server(db_path, port=0):
 
         def do_GET(self):
             url = urlsplit(self.path)
+            if url.path == "/batches":
+                query = parse_qs(url.query)
+                try:
+                    batch_id = int(query["id"][0]) if "id" in query else None
+                    if batch_id is not None and not 0 < batch_id <= 2**63 - 1:
+                        raise ValueError("批次号无效")
+                    with closing(sqlite3.connect(db_path)) as db:
+                        if batch_id is not None and query.get("download") == ["1"]:
+                            payload = replay_payload(batch_record(db, batch_id))
+                            return self.respond(json.dumps(payload, ensure_ascii=False, indent=2).encode(),
+                                                "application/json", filename=f"batch-{batch_id}.json")
+                        return self.html_response(intake_page(db, batch_id).encode())
+                except ValueError:
+                    return self.send_error(404, "Unknown import batch")
             if url.path == "/brief":
                 return self.show_brief(parse_qs(url.query))
             assets = {"/assets/cytoscape.js": "vendor/cytoscape-3.32.1.min.js",
@@ -186,11 +204,14 @@ def make_server(db_path, port=0):
             else:
                 row = {k: form.get(k, [""])[0] for k in ("编号","发布时间","来源","正文")}
                 row["发布时间"] = row["发布时间"].replace("T"," ")
+                if form.get("获取时间"):
+                    row["获取时间"] = form["获取时间"][0].replace("T", " ")
                 rows = [row]
             with closing(sqlite3.connect(db_path)) as db:
-                counts, errors = ingest(db, rows)
+                origin = "、".join(EXAMPLES[self.path]) if self.path in EXAMPLES else "工作台手动录入"
+                batch_id, counts, errors = ingest_batch(db, rows, origin=origin)
             msg = "，".join(f"{k} {v}" for k,v in counts.items())
-            self.redirect("；".join([msg, *errors]))
+            self.redirect("；".join([f"批次 {batch_id}", msg, *errors]))
 
         def redirect(self, message, fragment=""):
             self.send_response(303)
