@@ -60,7 +60,7 @@ class IntakeAcceptance(unittest.TestCase):
             initialize(db)
             row = sample("E01-E05.json")[2]
             ingest_batch(db, [row])
-            db.executescript("DROP TABLE intake_items; DROP TABLE intake_batches;")
+            db.executescript("DROP TABLE graph_changes; DROP TABLE intake_items; DROP TABLE intake_batches;")
             initialize(db)
             self.assertEqual(db.execute("SELECT count(*) FROM intake_batches").fetchone()[0], 0)
             bid, _, _ = ingest_batch(db, [dict(row, 获取时间="日期缺失"), row])

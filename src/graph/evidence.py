@@ -199,6 +199,12 @@ def snapshot_graph(db, until=None):
         row["事项编号"] = base.get(key, key)
     graph = build_graph(rows)
     add_assessments(graph, db, rows)
+    # 展开本体声明的来源属性链，复核形成的说法也使用同一规则。
+    chain = graph.value(V.claimFrom, OWL.propertyChainAxiom)
+    if chain is not None and list(graph.items(chain)) == [V.citesExcerpt, V.excerptOf]:
+        for claim, excerpt in graph.subject_objects(V.citesExcerpt):
+            for doc in graph.objects(excerpt, V.excerptOf):
+                graph.add((claim, V.claimFrom, doc))
     cutoff = until or "库内最新"
     graph.add((URIRef("urn:listed-event-ledger:generated"), RDFS.comment, Literal("披露截至 " + cutoff, lang="zh")))
     return graph

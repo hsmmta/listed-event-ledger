@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sqlite3
 from app.preview import report
-from src.ingest.materials import batch_record, ingest, ingest_batch, replay_payload
+from src.ingest.materials import batch_changes, batch_record, ingest, ingest_batch, replay_payload
 from src.common.storage import initialize, records, stamp
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +18,9 @@ def main():
     importer.add_argument("--only", type=int, metavar="序号", help="只导入原批次指定的一项，从 1 起算")
     batch = cmd.add_parser("batch", help="查看导入批次或导出可重放材料")
     batch.add_argument("id", type=int)
-    batch.add_argument("--export", type=Path, help="将材料写入新 JSON 文件")
+    output = batch.add_mutually_exclusive_group()
+    output.add_argument("--changes", action="store_true", help="查看本批次的图谱事实与推理变化")
+    output.add_argument("--export", type=Path, help="将材料写入新 JSON 文件")
     show=cmd.add_parser("show")
     show.add_argument("--until",type=stamp)
     show.add_argument("--html",type=Path)
@@ -48,6 +50,9 @@ def main():
             try:
                 if not 0 < args.id <= 2**63 - 1:
                     raise ValueError("批次号无效")
+                if args.changes:
+                    print(json.dumps(batch_changes(db, args.id), ensure_ascii=False, indent=2))
+                    return 0
                 record = batch_record(db, args.id)
                 if args.export:
                     with args.export.open("x", encoding="utf-8") as out:

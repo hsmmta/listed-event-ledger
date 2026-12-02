@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS document_matters(
  document_id TEXT PRIMARY KEY REFERENCES documents(id), matter_id INTEGER NOT NULL REFERENCES matters(id));
 CREATE TABLE IF NOT EXISTS intake_batches(
  id INTEGER PRIMARY KEY, received TEXT NOT NULL, origin TEXT NOT NULL, ontology TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS graph_changes(
+ batch_id INTEGER PRIMARY KEY REFERENCES intake_batches(id), report TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS intake_items(
  batch_id INTEGER NOT NULL REFERENCES intake_batches(id), position INTEGER NOT NULL,
  payload TEXT NOT NULL, acquired TEXT, fingerprint TEXT, matched_id TEXT, submitted_id TEXT,

@@ -2,7 +2,33 @@
 from html import escape
 import json
 
-from src.ingest.materials import batch_record
+from src.ingest.materials import batch_changes, batch_record
+
+
+def changes_panel(report):
+    parts = ["<section><h2>本批图谱变化</h2>"]
+    if report["状态"] != "已比较":
+        return "".join(parts) + f'<p>{escape(report["状态"])} · {escape(report["原因"])}</p></section>'
+    parts.append(f'<p>新增 {report["新增"]["事实数"]} 条事实，移出 {report["移出"]["事实数"]} 条事实。</p>')
+    for direction in ("新增", "移出"):
+        delta = report[direction]
+        for item in delta["核验判断"]:
+            parts.append(f'<h3>{direction} · {escape(item["规则"])} · {escape(item["结论"])}</h3>'
+                         f'<small>按披露生效 {escape(item["生效时间"])}</small>')
+            for ref in item["依据"]:
+                parts.append(f'<blockquote>{escape(ref["材料"])}　{escape(ref["引句"])}</blockquote>')
+        if delta["待核"]:
+            parts.append(f"<details><summary>{direction}待核依据（{len(delta['待核'])}）</summary>")
+            for pending in delta["待核"]:
+                parts.append(f'<p>{escape(pending["对象"])} · {escape(pending["原因"])}</p>')
+            parts.append("</details>")
+        if delta["来源推导"]:
+            parts.append(f"<details><summary>{direction}来源推导（{len(delta['来源推导'])}）</summary>")
+            for source in delta["来源推导"]:
+                ref = source["依据"]
+                parts.append(f'<p>{escape(source["说法"])} → {escape(ref["材料"])} · {escape(ref["引句"])}</p>')
+            parts.append("</details>")
+    return "".join(parts) + "</section>"
 
 
 def intake_page(db, batch_id=None):
@@ -27,6 +53,7 @@ def intake_page(db, batch_id=None):
         for key in ("入口", "接收时间", "本体版本"):
             parts.append(f'<p>{key}　<code>{escape(record[key])}</code></p>')
         parts.append(f'<a href="/batches?id={batch_id}&amp;download=1">下载可重放材料 JSON</a>')
+        parts.append(changes_panel(batch_changes(db, batch_id)))
         for item in record["明细"]:
             row = item["原始输入"]
             document = str(row.get("编号", "")) if isinstance(row, dict) else ""

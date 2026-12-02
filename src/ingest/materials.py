@@ -62,8 +62,20 @@ def ingest_batch(db, rows, *, only=None, origin="程序导入"):
     with db:
         if not db.in_transaction:
             db.execute("BEGIN IMMEDIATE")
+        ontology = ontology_revision()
         batch_id = db.execute("INSERT INTO intake_batches(received,origin,ontology) VALUES(?,?,?)",
-                              (received, origin, ontology_revision())).lastrowid
+                              (received, origin, ontology)).lastrowid
+        before = None
+        try:
+            from src.graph.evidence import snapshot_graph
+            from src.graph.changes import compare
+            before = snapshot_graph(db)
+        except ModuleNotFoundError as exc:
+            if exc.name != "rdflib":
+                raise
+            changes = {"状态": "未计算", "原因": "缺少 RDFLib 图谱依赖"}
+        except ValueError as exc:
+            changes = {"状态": "未计算", "原因": str(exc)}
         for index, row in selected:
             acquired = received[:16]
             fp = matched = None
@@ -87,12 +99,29 @@ def ingest_batch(db, rows, *, only=None, origin="程序导入"):
                 errors.append(f"第{index}项{label}：{reason}")
             else:
                 counts[status] += 1
+        if before is not None:
+            try:
+                after = snapshot_graph(db) if counts["新增"] else before
+                changes = compare(before, after)
+            except ValueError as exc:
+                changes = {"状态": "未计算", "原因": str(exc)}
+        changes.update(批次=batch_id, 接收时间=received, 本体版本=ontology)
+        db.execute("INSERT INTO graph_changes VALUES(?,?)", (batch_id, json.dumps(changes, ensure_ascii=False)))
     return batch_id, counts, errors
 
 
 def ingest(db, rows, *, only=None):
     _, counts, errors = ingest_batch(db, rows, only=only)
     return counts, errors
+
+
+def batch_changes(db, batch_id):
+    row = db.execute("SELECT report FROM graph_changes WHERE batch_id=?", (batch_id,)).fetchone()
+    if row:
+        return json.loads(row[0])
+    if not db.execute("SELECT 1 FROM intake_batches WHERE id=?", (batch_id,)).fetchone():
+        raise ValueError(f"找不到导入批次 {batch_id}")
+    return {"批次": batch_id, "状态": "未记录", "原因": "此批次早于 V5.1，缺少入库前截面"}
 
 
 def batch_record(db, batch_id):
