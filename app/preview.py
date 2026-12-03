@@ -1,4 +1,5 @@
 from src.common.citations import quote_anchor
+from src.extract.termination import clauses
 from src.extract.contracts import AMOUNT_FIELD
 from collections import Counter, defaultdict
 from html import escape
@@ -98,6 +99,9 @@ def entry(row, source_spans, candidate_ids, token=None, show_links=True):
         parts.append("<p>待复核：" + esc("、".join(row["待复核"])) + "</p>")
     body = row["正文"]
     spans = dict(source_spans[row["编号"]])
+    for ref in clauses(row):
+        start, end = ref["起点"], ref["终点"]
+        spans[start, end] = quote_anchor(row["编号"], start, end)
     if row.get("事件类型") != "业绩":
         for match in AMOUNT_FIELD.finditer(body):
             start, end = match.span()

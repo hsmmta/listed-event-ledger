@@ -40,6 +40,10 @@ out/V4.7/*
 !out/V4.7/full.ttl
 !out/V4.7/0318-1759.ttl
 !out/V4.7/0318-1800.ttl
+!out/V5.3/
+out/V5.3/*
+!out/V5.3/升级前.ttl
+!out/V5.3/升级后.ttl
 .venv/
 *.tmp
 /docs/

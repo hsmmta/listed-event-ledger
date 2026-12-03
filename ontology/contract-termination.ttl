@@ -1,0 +1,12 @@
+@prefix : <urn:listed-event-ledger:ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+:ContractTerminationClaim a owl:Class ;
+    rdfs:subClassOf :Claim ;
+    rdfs:label "合同终止说法"@zh ;
+    rdfs:comment "公司公告明确披露可唯一定位的合同已经终止。"@zh .
+:reportsTerminationOf a owl:ObjectProperty ;
+    rdfs:domain :ContractTerminationClaim ; rdfs:range :ContractMatter ;
+    rdfs:subPropertyOf :concerns ; rdfs:label "公告确认终止的合同"@zh .
+:classifiedWith a owl:AnnotationProperty ; rdfs:label "判断本体版本"@zh .

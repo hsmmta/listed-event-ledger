@@ -190,7 +190,7 @@ def add_assessments(g, db, rows, replay=Replay()):
         g.add((node, V.availableAt, Literal(timestamp, datatype=XSD.dateTime)))
 
 
-def snapshot_graph(db, until=None, replay=Replay()):
+def snapshot_graph(db, until=None, replay=Replay(), *, extension=None, materialize=True):
     rows = records(db, until, replay)
     # 工作台的 HT 编号取自 SQLite 行号。转成业务键，使重建工作库不改变导出标识。
     base = {f"HT-{i:04d}": stable_id((company, party), "项目", project)
@@ -200,6 +200,11 @@ def snapshot_graph(db, until=None, replay=Replay()):
         row["事项编号"] = base.get(key, key)
     graph = build_graph(rows)
     add_assessments(graph, db, rows, replay)
+    from src.graph.upgrade import active_extension, extend_graph
+    if extension is None:
+        extension = active_extension(db, until, replay)
+    if extension:
+        extend_graph(graph, rows, *extension, materialize=materialize)
     # 展开本体声明的来源属性链，复核形成的说法也使用同一规则。
     chain = graph.value(V.claimFrom, OWL.propertyChainAxiom)
     if chain is not None and list(graph.items(chain)) == [V.citesExcerpt, V.excerptOf]:
@@ -212,7 +217,7 @@ def snapshot_graph(db, until=None, replay=Replay()):
 
 
 def export_graph(db, until, path):
-    if path.resolve() == SCHEMA.resolve():
+    if path.resolve() in (SCHEMA.resolve(), SCHEMA.with_name("contract-termination.ttl").resolve()):
         raise ValueError("输出文件与本体模式相同，请选择其他路径")
     graph = snapshot_graph(db, until)
     path.parent.mkdir(parents=True, exist_ok=True)

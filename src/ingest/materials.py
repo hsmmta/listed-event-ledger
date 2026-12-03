@@ -12,7 +12,11 @@ REQUIRED = ("编号", "发布时间", "来源", "正文")
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "ontology" / "ledger.ttl"
 
 
-def ontology_revision():
+def ontology_revision(db=None):
+    if db is not None:
+        active = db.execute("SELECT revision FROM ontology_release ORDER BY review_id DESC LIMIT 1").fetchone()
+        if active:
+            return active[0]
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
     version = re.search(r'owl:versionInfo\s+"([^"]+)"', schema)
     if not version:
@@ -62,7 +66,7 @@ def ingest_batch(db, rows, *, only=None, origin="程序导入"):
         if not db.in_transaction:
             db.execute("BEGIN IMMEDIATE")
         received = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
-        ontology = ontology_revision()
+        ontology = ontology_revision(db)
         batch_id = db.execute("INSERT INTO intake_batches(received,origin,ontology) VALUES(?,?,?)",
                               (received, origin, ontology)).lastrowid
         before = None

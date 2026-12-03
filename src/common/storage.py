@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS intake_batches(
  id INTEGER PRIMARY KEY, received TEXT NOT NULL, origin TEXT NOT NULL, ontology TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_changes(
  batch_id INTEGER PRIMARY KEY REFERENCES intake_batches(id), report TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ontology_reviews(
+ id INTEGER PRIMARY KEY, reviewed TEXT NOT NULL, reviewer TEXT NOT NULL, decision TEXT NOT NULL,
+ reason TEXT NOT NULL, candidate TEXT NOT NULL, checks TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ontology_release(
+ version TEXT PRIMARY KEY, review_id INTEGER NOT NULL REFERENCES ontology_reviews(id),
+ revision TEXT NOT NULL, extension TEXT NOT NULL, last_batch INTEGER NOT NULL,
+ before_graph TEXT NOT NULL, after_graph TEXT NOT NULL, delta TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS intake_items(
  batch_id INTEGER NOT NULL REFERENCES intake_batches(id), position INTEGER NOT NULL,
  payload TEXT NOT NULL, acquired TEXT, fingerprint TEXT, matched_id TEXT, submitted_id TEXT,

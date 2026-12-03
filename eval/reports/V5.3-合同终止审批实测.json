@@ -1,0 +1,255 @@
+{
+  "说明": "独立临时库，公开虚构材料，审批人用于模拟验收。",
+  "审批记录": {
+    "候选单": {
+      "依据": [
+        {
+          "事项": "K-3fd5928bb2cc8d8c6590",
+          "原句": "本合同暂缓履行。",
+          "合同归属依据": [
+            {
+              "发布时间": "2026-11-18 16:00",
+              "引句": "公司于2026年11月18日与园区乙正式签署雨水回用项目合同，合同编号为ZS-501。",
+              "材料": "Z501",
+              "来源": "澄浦公司公告",
+              "终点": 43,
+              "起点": 0
+            }
+          ],
+          "合同编号": "ZS-501",
+          "归属": "公告编号唯一匹配",
+          "材料": "Z502",
+          "来源": "澄浦公司公告",
+          "类型": "暂缓",
+          "终点": 20,
+          "起点": 12
+        },
+        {
+          "事项": "K-3fd5928bb2cc8d8c6590",
+          "原句": "本合同已终止。",
+          "合同归属依据": [
+            {
+              "发布时间": "2026-11-18 16:00",
+              "引句": "公司于2026年11月18日与园区乙正式签署雨水回用项目合同，合同编号为ZS-501。",
+              "材料": "Z501",
+              "来源": "澄浦公司公告",
+              "终点": 43,
+              "起点": 0
+            }
+          ],
+          "合同编号": "ZS-501",
+          "归属": "公告编号唯一匹配",
+          "材料": "Z503",
+          "来源": "澄浦公司公告",
+          "类型": "终止",
+          "终点": 19,
+          "起点": 12
+        }
+      ],
+      "候选版本": "V5.3 / sha256:79b4a6b8b9a42516d88bd1ea687ab59bb60147984339b77b719e42ecf9900a2f",
+      "关系": "公告确认终止的合同",
+      "反例": "本合同暂缓履行。",
+      "名称": "合同终止",
+      "基础版本": "V4.7 / sha256:ff9fcc18be167749100ae6e6996bbbfe46abc9d56bd65462e77a4da8ffe8614d",
+      "审阅指纹": "0236a3d0d77222cfb4dd2fc12bb1d7cdf00d86495ee73a488318c4b42c04f9a1",
+      "正例": "本合同已终止。",
+      "类": "合同终止说法",
+      "适用条件": "公司直接发布两句式补充公告，首句声明合同编号、同公司该编号唯一对应已归属事项，整句明确合同已终止。"
+    },
+    "时间": "2026-12-03 10:06:23",
+    "审批人": "开发验收（模拟）",
+    "意见": "已核对 Z501 合同编号及 Z502、Z503 对照原句",
+    "校验": {
+      "一致性": "通过",
+      "推理器": "HermiT",
+      "暂缓对照": "未推为终止",
+      "终止说法": [
+        "urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2"
+      ]
+    }
+  },
+  "变化": {
+    "发布版本": "V5.3 / sha256:79b4a6b8b9a42516d88bd1ea687ab59bb60147984339b77b719e42ecf9900a2f",
+    "受影响事项": [
+      "K-3fd5928bb2cc8d8c6590"
+    ],
+    "基础版本": "V4.7 / sha256:ff9fcc18be167749100ae6e6996bbbfe46abc9d56bd65462e77a4da8ffe8614d",
+    "新增": {
+      "三元组": [
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+          "<http://www.w3.org/2002/07/owl#NamedIndividual>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+          "<urn:listed-event-ledger:ontology#Claim>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+          "<urn:listed-event-ledger:ontology#ContractTerminationClaim>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<http://www.w3.org/2000/01/rdf-schema#label>",
+          "\"Z503 · 公告确认合同终止\"@zh"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<urn:listed-event-ledger:ontology#citesExcerpt>",
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<urn:listed-event-ledger:ontology#claimFrom>",
+          "<urn:listed-event-ledger:generated#doc_16d4ac0b975472a05b1f8f794f582a0137be9c9100351b8b0eeb2eac050ae929>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<urn:listed-event-ledger:ontology#classifiedWith>",
+          "\"V5.3 / sha256:79b4a6b8b9a42516d88bd1ea687ab59bb60147984339b77b719e42ecf9900a2f\""
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<urn:listed-event-ledger:ontology#concerns>",
+          "<urn:listed-event-ledger:generated#matter_7a4585de0a86b59c856389699b983b5c9b0d8d928f65d799bdb5669c2737d8c7>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>",
+          "<urn:listed-event-ledger:ontology#reportsTerminationOf>",
+          "<urn:listed-event-ledger:generated#matter_7a4585de0a86b59c856389699b983b5c9b0d8d928f65d799bdb5669c2737d8c7>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#doc_16d4ac0b975472a05b1f8f794f582a0137be9c9100351b8b0eeb2eac050ae929>",
+          "<urn:listed-event-ledger:ontology#containsClaim>",
+          "<urn:listed-event-ledger:generated#claim_726028ec305c373e9014c3d77a8aad33e1dbe115ca6c1553a24a23f9387d7fb2>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+          "<http://www.w3.org/2002/07/owl#NamedIndividual>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+          "<urn:listed-event-ledger:ontology#Excerpt>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<http://www.w3.org/2000/01/rdf-schema#label>",
+          "\"Z503 原文 [12, 19)\"@zh"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<urn:listed-event-ledger:ontology#end>",
+          "\"19\"^^<http://www.w3.org/2001/XMLSchema#nonNegativeInteger>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<urn:listed-event-ledger:ontology#excerptOf>",
+          "<urn:listed-event-ledger:generated#doc_16d4ac0b975472a05b1f8f794f582a0137be9c9100351b8b0eeb2eac050ae929>"
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<urn:listed-event-ledger:ontology#quotedText>",
+          "\"本合同已终止。\""
+        ],
+        [
+          "<urn:listed-event-ledger:generated#excerpt_52892060906dabbd780ecad160f112bebb2bf20d6a3703095a250f7352288c4b>",
+          "<urn:listed-event-ledger:ontology#start>",
+          "\"12\"^^<http://www.w3.org/2001/XMLSchema#nonNegativeInteger>"
+        ]
+      ],
+      "事实数": 17,
+      "待核": [],
+      "来源推导": [
+        {
+          "依据": {
+            "引句": "本合同已终止。",
+            "披露时间": "2026-11-27T16:00:00+08:00",
+            "材料": "Z503",
+            "终点": 19,
+            "起点": 12
+          },
+          "生效时间": "2026-11-27T16:00:00+08:00",
+          "规则": "claimFrom = citesExcerpt / excerptOf",
+          "说法": "Z503 · 公告确认合同终止"
+        }
+      ],
+      "核验判断": []
+    },
+    "本体新增公理": [
+      [
+        "<urn:listed-event-ledger:ontology#ContractTerminationClaim>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://www.w3.org/2002/07/owl#Class>"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#ContractTerminationClaim>",
+        "<http://www.w3.org/2000/01/rdf-schema#comment>",
+        "\"公司公告明确披露可唯一定位的合同已经终止。\"@zh"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#ContractTerminationClaim>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"合同终止说法\"@zh"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#ContractTerminationClaim>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<urn:listed-event-ledger:ontology#Claim>"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#classifiedWith>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://www.w3.org/2002/07/owl#AnnotationProperty>"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#classifiedWith>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"判断本体版本\"@zh"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#reportsTerminationOf>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://www.w3.org/2002/07/owl#ObjectProperty>"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#reportsTerminationOf>",
+        "<http://www.w3.org/2000/01/rdf-schema#domain>",
+        "<urn:listed-event-ledger:ontology#ContractTerminationClaim>"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#reportsTerminationOf>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"公告确认终止的合同\"@zh"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#reportsTerminationOf>",
+        "<http://www.w3.org/2000/01/rdf-schema#range>",
+        "<urn:listed-event-ledger:ontology#ContractMatter>"
+      ],
+      [
+        "<urn:listed-event-ledger:ontology#reportsTerminationOf>",
+        "<http://www.w3.org/2000/01/rdf-schema#subPropertyOf>",
+        "<urn:listed-event-ledger:ontology#concerns>"
+      ]
+    ],
+    "状态": "已比较",
+    "移出": {
+      "三元组": [
+        [
+          "<urn:listed-event-ledger:generated#doc_16d4ac0b975472a05b1f8f794f582a0137be9c9100351b8b0eeb2eac050ae929>",
+          "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+          "<urn:listed-event-ledger:ontology#UnassignedDocument>"
+        ]
+      ],
+      "事实数": 1,
+      "待核": [],
+      "来源推导": [],
+      "核验判断": []
+    }
+  }
+}

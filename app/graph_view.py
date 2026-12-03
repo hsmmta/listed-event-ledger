@@ -88,6 +88,8 @@ def graph_data(db, cutoff, replay=Replay()):
             doc = document(entity)
             for matter in graph.objects(entity, V.concerns):
                 connect(doc, "材料涉及事项", matter, True, touched(entity, V.concerns, matter))
+            for matter in graph.objects(entity, V.reportsTerminationOf):
+                connect(doc, label(V.reportsTerminationOf), matter, True, touched(entity, V.reportsTerminationOf, matter))
             for upstream in graph.objects(entity, V.originClaim):
                 connect(doc, "转引材料", document(upstream), True, touched(entity, V.originClaim, upstream))
         if group == "finding":
