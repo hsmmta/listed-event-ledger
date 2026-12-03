@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
@@ -54,7 +55,7 @@ def import_row(db, row):
     return "新增", fp, key, ""
 
 
-def ingest_batch(db, rows, *, only=None, origin="程序导入"):
+def ingest_batch(db, rows, *, only=None, origin="程序导入", outer_transaction=False):
     if not isinstance(rows, list):
         raise ValueError("需要材料数组，或含“材料”数组的对象")
     if only is not None and not 1 <= only <= len(rows):
@@ -62,7 +63,9 @@ def ingest_batch(db, rows, *, only=None, origin="程序导入"):
     counts = dict.fromkeys(["新增", "重复", "失败"], 0)
     errors = []
     selected = enumerate(rows, 1) if only is None else [(only, rows[only - 1])]
-    with db:
+    if outer_transaction and not db.in_transaction:
+        raise ValueError("采集批次必须在外层事务内登记")
+    with nullcontext() if outer_transaction else db:
         if not db.in_transaction:
             db.execute("BEGIN IMMEDIATE")
         received = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")

@@ -138,8 +138,8 @@ for (const key of ["clock", "batch", "side"]) {
         form.append(field);
     }
 }
-if (askForm && replayQuery.get("askCompany")) {
-    askForm.elements.company.value = replayQuery.get("askCompany");
+if (askForm && (replayQuery.get("askCompany") || replayQuery.get("askQuery"))) {
+    askForm.elements.company.value = replayQuery.get("askCompany") || "";
     askForm.elements.company.dispatchEvent(new Event("input",{bubbles:true}));
     askForm.elements.query.value = replayQuery.get("askQuery") || "";
     askForm.elements.question.value = replayQuery.get("question") || "";

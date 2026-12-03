@@ -45,7 +45,7 @@ def controls(token, cutoff, notice):
 <p role="status">{escape(notice)}</p>
 <section id="history"><h1>历史回看</h1><form method="get"><label>按披露时间回看（本地时间）
 <input type="datetime-local" name="until" value="{escape(cutoff.replace(" ","T"))}"></label>
-<button>查看该时点</button> <a href="/">查看全部</a></form></section><section id="imports"><h1>材料录入</h1><p><a href="/batches">查看导入批次与冲突记录</a>　<a href="/ontology">本体升级审批</a></p>
+<button>查看该时点</button> <a href="/">查看全部</a></form></section><section id="imports"><h1>材料录入</h1><p><a href="/collection">材料采集</a>　<a href="/batches">查看导入批次与冲突记录</a>　<a href="/ontology">本体升级审批</a></p>
 <details><summary>录入一份材料</summary><form method="post" action="/import">{secret}
 <label>材料编号 <input name="编号" required></label><label>披露时间 <input type="datetime-local" name="发布时间" required></label>
 <label>获取时间（可选，留空取本次接收时间） <input type="datetime-local" name="获取时间"></label>
@@ -84,6 +84,12 @@ def make_server(db_path, port=0):
 
         def do_GET(self):
             url = urlsplit(self.path)
+            if url.path == "/collection":
+                from app.collection import collection_page
+                query = parse_qs(url.query)
+                with closing(sqlite3.connect(db_path)) as db:
+                    page = collection_page(db, token, query.get("notice", [""])[0], query.get("retry", [""])[0])
+                return self.html_response(page.encode())
             if url.path == "/ontology":
                 try:
                     from app.ontology import download, ontology_page
@@ -201,7 +207,7 @@ def make_server(db_path, port=0):
             self.wfile.write(data)
 
         def do_POST(self):
-            if self.path not in ("/ask", "/import", "/amount-review", "/ontology") and self.path not in EXAMPLES:
+            if self.path not in ("/ask", "/import", "/amount-review", "/ontology", "/collection", "/collection/raw") and self.path not in EXAMPLES:
                 return self.send_error(404)
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -212,6 +218,39 @@ def make_server(db_path, port=0):
             form = parse_qs(self.rfile.read(size).decode("utf-8", "replace"))
             if form.get("token") != [token]:
                 return self.send_error(403)
+            if self.path == "/collection/raw":
+                from app.collection import registered_original
+                digest = form.get("digest", [""])[0]
+                try:
+                    with closing(sqlite3.connect(db_path)) as db:
+                        original = registered_original(db, ROOT, digest)
+                except (OSError, ValueError):
+                    return self.send_error(404, "Original unavailable")
+                kind = original.lstrip()[:1]
+                suffix = ".pdf" if original.startswith(b"%PDF") else {b"{": ".json", b"[": ".json", b"<": ".xml"}.get(kind, ".txt")
+                return self.respond(original, "application/octet-stream", filename=digest + suffix)
+            if self.path == "/collection":
+                from app.collection import collection_notice
+                from src.ingest.collect import collect, load_config
+                mode = form.get("mode", [])
+                if mode not in (["live"], ["demo"]):
+                    return self.send_error(400, "Unknown collection mode")
+                try:
+                    config = load_config(ROOT, demo=mode == ["demo"])
+                    with closing(sqlite3.connect(db_path, timeout=65)) as db:
+                        model = "archive/local/models/Qwen3-Reranker-0.6B" if form.get("ranker") == ["qwen"] else None
+                        result = collect(db, config, root=ROOT, model=model)
+                    notice = collection_notice(result)
+                    failed = bool(result["错误"])
+                except (ValueError, OSError, sqlite3.Error) as exc:
+                    notice, failed = f"采集失败：{exc}", True
+                params = {"notice": notice[:800]}
+                if failed:
+                    params["retry"] = mode[0]
+                self.send_response(303)
+                self.send_header("Location", "/collection?" + urlencode(params))
+                self.end_headers()
+                return
             if self.path == "/ontology":
                 from src.graph.upgrade import review
                 try:

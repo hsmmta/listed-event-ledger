@@ -22,6 +22,7 @@ def dashboard(rows, groups, pending, tasks, cutoff, tools, evidence, summary):
     symbols = ["▦", "⌘", "◇", "◉", "⊞", "▤", "◷"]
     nav = "".join(f'<a href="#{key}"><b aria-hidden="true">{icon}</b>{label}</a>'
                   for (key,label), icon in zip(titles.items(), symbols))
+    nav += '<a href="/collection"><b aria-hidden="true">↓</b>材料采集</a>'
     latest = rows[-1]["发布时间"] if rows else ""
     end = date.fromisoformat((cutoff or latest)[:10]) if cutoff or latest else date.today()
     remaining = len(pending) + sum(not r["金额复核"]["记录"] for r in tasks)

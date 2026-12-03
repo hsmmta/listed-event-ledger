@@ -1,0 +1,4 @@
+# Optional offline Qwen3 reranker. Tested with torch 2.5.1+cu121 and transformers 5.3.0.
+torch>=2.5.1
+transformers>=4.51,<6
+safetensors>=0.4.3
