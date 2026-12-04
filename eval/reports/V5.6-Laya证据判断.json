@@ -1,0 +1,94 @@
+{
+  "model": "convaiinnovations/laya-multilingual",
+  "revision": "d271d5625fc09acfb6e28398584275fdbec9134f",
+  "initialization_seconds": 70.98641109990422,
+  "correct": 3,
+  "total": 9,
+  "median_seconds": 0.05519,
+  "predictions": {
+    "反驳": 9
+  },
+  "rows": [
+    {
+      "id": "J01",
+      "document": "1223213503",
+      "page": 1,
+      "claim": "雄安新动力2024年度修正后的归母净亏损预计为3100万至4800万元。",
+      "expected": "支持",
+      "predicted": "反驳",
+      "seconds": 1.33485
+    },
+    {
+      "id": "J02",
+      "document": "1222388076",
+      "page": 1,
+      "claim": "雄安新动力2024年度修正后的归母净亏损预计为3100万至4800万元。",
+      "expected": "证据不足",
+      "predicted": "反驳",
+      "seconds": 0.05826
+    },
+    {
+      "id": "J03",
+      "document": "1223213503",
+      "page": 1,
+      "claim": "雄安新动力2024年度修正后的归母净亏损预计为5500万至7500万元。",
+      "expected": "反驳",
+      "predicted": "反驳",
+      "seconds": 0.02801
+    },
+    {
+      "id": "J04",
+      "document": "1222388076",
+      "page": 1,
+      "claim": "雄安新动力2024年度最初预计归母净亏损5500万至7500万元。",
+      "expected": "支持",
+      "predicted": "反驳",
+      "seconds": 0.05653
+    },
+    {
+      "id": "J05",
+      "document": "1223213503",
+      "page": 1,
+      "claim": "雄安新动力在此次2024年度业绩预告修正中，修改了扣除非经常性损益后的净利润预测。",
+      "expected": "反驳",
+      "predicted": "反驳",
+      "seconds": 0.05326
+    },
+    {
+      "id": "J06",
+      "document": "1223213503",
+      "page": 1,
+      "claim": "雄安新动力在此次2024年度业绩预告修正中，修改了营业收入预测。",
+      "expected": "支持",
+      "predicted": "反驳",
+      "seconds": 0.05519
+    },
+    {
+      "id": "J07",
+      "document": "1219054532",
+      "page": 1,
+      "claim": "雄安新动力2024年度最初预计归母净亏损5500万至7500万元。",
+      "expected": "证据不足",
+      "predicted": "反驳",
+      "seconds": 0.04816
+    },
+    {
+      "id": "J08",
+      "document": "1222431025",
+      "page": 1,
+      "claim": "雄安新动力2024年度最初预计归母净亏损5500万至7500万元。",
+      "expected": "证据不足",
+      "predicted": "反驳",
+      "seconds": 0.05495
+    },
+    {
+      "id": "J09",
+      "document": "1222388076",
+      "page": 1,
+      "claim": "雄安新动力2024年度最初预计归母净利润为盈利5500万至7500万元。",
+      "expected": "反驳",
+      "predicted": "反驳",
+      "seconds": 0.05788
+    }
+  ]
+}
