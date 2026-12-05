@@ -3,22 +3,18 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
-from math import isfinite
-import os
 from pathlib import Path
 from statistics import median
 from time import perf_counter
-from urllib.error import HTTPError
-from urllib.request import Request, build_opener
 
 from eval.compare_collection import FIXTURE, ROOT, read_json
 from eval.compare_real_forecast import CASE, load_pools, run
-from src.research_planner import CONFIG, NoRedirect, settings
+from src.model_services import RERANK, bailian, post, rerank_scores
+from src.research_planner import settings
 
 LAYA = "convaiinnovations/laya-multilingual"
 REVISION = "d271d5625fc09acfb6e28398584275fdbec9134f"
 WEIGHT_SHA = "9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204"
-RERANK = "qwen3.7-text-rerank"
 QWEN4 = "qwen4-35b-a3b"
 CRITERIA = {
     "支持": "给出的公告页直接支持说法，主体、报告期、指标、阶段和数值相符。",
@@ -26,45 +22,6 @@ CRITERIA = {
     "证据不足": "该页缺少必要信息，或仅涉及其他主体、期间、阶段。"
 }
 INSTRUCTION = "仅使用所给公告页判断说法。注意区分本期与上年同期、原预告与修正后、预测与实际。"
-
-
-def bailian():
-    token = ""
-    if CONFIG.exists():
-        for line in CONFIG.read_text("utf-8-sig").splitlines():
-            key, sep, value = line.partition("=")
-            if sep and key.strip() == "DASHSCOPE_API_KEY":
-                token = value.strip()
-    token = os.environ.get("DASHSCOPE_API_KEY", token).strip()
-    if not token:
-        raise ValueError("请在 .env.research 填写北京地域的 DASHSCOPE_API_KEY")
-    return "https://dashscope.aliyuncs.com", token
-
-
-def post(url, key, payload):
-    req = Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf8"),
-                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
-    try:
-        with build_opener(NoRedirect()).open(req, timeout=90) as response:
-            return json.load(response)
-    except HTTPError as exc:
-        raise ValueError(f"模型服务返回 HTTP {exc.code}，请检查服务地址、模型权限和额度") from None
-
-
-def rerank_scores(query, texts, connection):
-    base, key = connection
-    data = post(base + "/api/v1/services/rerank/text-rerank/text-rerank", key,
-                dict(model=RERANK, input=dict(query=query, documents=texts), parameters=dict(top_n=len(texts))))
-    scores = [None] * len(texts)
-    for row in data["output"]["results"]:
-        i, score = row["index"], row["relevance_score"]
-        if (type(i) is not int or not 0 <= i < len(scores) or scores[i] is not None
-                or type(score) not in (int, float) or not isfinite(score)):
-            raise ValueError("排序服务返回无效序号或分数")
-        scores[i] = score
-    if None in scores:
-        raise ValueError("排序服务缺少候选材料")
-    return scores
 
 
 def load_pages():

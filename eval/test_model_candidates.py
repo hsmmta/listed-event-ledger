@@ -6,7 +6,7 @@ from eval.compare_model_candidates import rerank_scores
 
 class RerankResponseTest(unittest.TestCase):
     def scores(self, rows):
-        with patch("eval.compare_model_candidates.post", return_value={"output": {"results": rows}}):
+        with patch("src.model_services.post", return_value={"output": {"results": rows}}):
             return rerank_scores("业绩修正", ["原公告", "修正公告"], ("https://example.invalid", "test"))
 
     def test_scores_follow_input_order(self):

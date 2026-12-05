@@ -84,6 +84,8 @@ def make_server(db_path, port=0):
 
         def do_GET(self):
             url = urlsplit(self.path)
+            if url.path == "/page-review":
+                return self.page_review(parse_qs(url.query), execute=False)
             if url.path == "/collection":
                 from app.collection import collection_page
                 query = parse_qs(url.query)
@@ -153,10 +155,37 @@ def make_server(db_path, port=0):
                     return self.respond(json.dumps(payload, ensure_ascii=False).encode(), "application/json")
                 rows = records(db, cutoff, replay)
                 assessments = list(assessment_details(db, rows, replay))
+            scope = urlencode(dict(until=cutoff, **replay.params()))
             data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff)
                           + research_form(rows, cutoff, token),
-                          review_token=None if cutoff or replay.params() else token, interactive=True, assessments=assessments).encode()
+                          review_token=None if cutoff or replay.params() else token, interactive=True,
+                          assessments=assessments, review_url="/page-review?"+scope).encode()
             self.html_response(data)
+
+        def page_review(self, form, execute):
+            from app.page_review import render
+            from src.verify.page_review import judge, shortlist, visible_pages
+            try:
+                until = form.get("until", [""])[0].replace("T", " ")
+                with closing(sqlite3.connect(db_path)) as db:
+                    db.execute("BEGIN")
+                    replay = Replay.parse(db, form)
+                    until = replay.cutoff(stamp(until) if until else "")
+                    scope = dict(until=until, **replay.params())
+                    pages = visible_pages(db, until, replay) if execute else []
+                if not execute:
+                    return self.html_response(render(token, scope).encode())
+                company = form.get("company", [""])[0].strip()
+                claim = form.get("claim", [""])[0].strip()
+                mode = form.get("ranker", ["local"])[0]
+                if not 0 < len(company) <= 100 or not 0 < len(claim) <= 2000 or mode not in ("local","cloud","rule"):
+                    raise ValueError
+                selected, label = shortlist(company, claim, pages, mode)
+                rows = [(p, judge(company, claim, p)) for p in selected]
+                return self.html_response(render(token, scope, company, claim, mode, rows,
+                                          f"{label} · {len(rows)} 份材料，逐页判断仅供复核。").encode())
+            except ValueError:
+                return self.html_response("请检查公司、说法、截止时间和批次。".encode(), 400)
 
         def answer_question(self, form):
             try:
@@ -207,7 +236,7 @@ def make_server(db_path, port=0):
             self.wfile.write(data)
 
         def do_POST(self):
-            if self.path not in ("/ask", "/import", "/amount-review", "/ontology", "/collection", "/collection/raw") and self.path not in EXAMPLES:
+            if self.path not in ("/page-review", "/ask", "/import", "/amount-review", "/ontology", "/collection", "/collection/raw") and self.path not in EXAMPLES:
                 return self.send_error(404)
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -218,6 +247,8 @@ def make_server(db_path, port=0):
             form = parse_qs(self.rfile.read(size).decode("utf-8", "replace"))
             if form.get("token") != [token]:
                 return self.send_error(403)
+            if self.path == "/page-review":
+                return self.page_review(form, execute=True)
             if self.path == "/collection/raw":
                 from app.collection import registered_original
                 digest = form.get("digest", [""])[0]
