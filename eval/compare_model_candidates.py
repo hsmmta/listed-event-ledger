@@ -6,7 +6,6 @@ import json
 from math import isfinite
 import os
 from pathlib import Path
-import re
 from statistics import median
 from time import perf_counter
 from urllib.error import HTTPError
@@ -30,17 +29,16 @@ INSTRUCTION = "仅使用所给公告页判断说法。注意区分本期与上�
 
 
 def bailian():
-    keys = ("DASHSCOPE_API_KEY", "DASHSCOPE_WORKSPACE_ID")
-    values = {}
+    token = ""
     if CONFIG.exists():
         for line in CONFIG.read_text("utf-8-sig").splitlines():
             key, sep, value = line.partition("=")
-            if sep and key.strip() in keys:
-                values[key.strip()] = value.strip()
-    token, workspace = (os.environ.get(k, values.get(k, "")).strip() for k in keys)
-    if not token or not re.fullmatch(r"[a-zA-Z0-9-]+", workspace):
-        raise ValueError("请在 .env.research 填写 DASHSCOPE_API_KEY 和北京地域的 DASHSCOPE_WORKSPACE_ID")
-    return f"https://{workspace}.cn-beijing.maas.aliyuncs.com/compatible-api/v1", token
+            if sep and key.strip() == "DASHSCOPE_API_KEY":
+                token = value.strip()
+    token = os.environ.get("DASHSCOPE_API_KEY", token).strip()
+    if not token:
+        raise ValueError("请在 .env.research 填写北京地域的 DASHSCOPE_API_KEY")
+    return "https://dashscope.aliyuncs.com", token
 
 
 def post(url, key, payload):
@@ -55,9 +53,10 @@ def post(url, key, payload):
 
 def rerank_scores(query, texts, connection):
     base, key = connection
-    data = post(base + "/reranks", key, dict(model=RERANK, query=query, documents=texts, top_n=len(texts)))
+    data = post(base + "/api/v1/services/rerank/text-rerank/text-rerank", key,
+                dict(model=RERANK, input=dict(query=query, documents=texts), parameters=dict(top_n=len(texts))))
     scores = [None] * len(texts)
-    for row in data["results"]:
+    for row in data["output"]["results"]:
         i, score = row["index"], row["relevance_score"]
         if (type(i) is not int or not 0 <= i < len(scores) or scores[i] is not None
                 or type(score) not in (int, float) or not isfinite(score)):
@@ -102,6 +101,7 @@ def decision_backend(name):
         return LAYA, classify
     if name == "qwen4":
         base, key = bailian()
+        base += "/compatible-mode/v1"
         model = QWEN4
     else:
         cfg = settings()
