@@ -62,6 +62,8 @@ def verify(rows):
                 row["核验"].append(relation("金额更正", f"原披露 {correction['old']}，本次更正为 {new}",
                                            old_ref, reference(row, claim)))
                 corrected.add(key)
+                originals[row["来源"], published[:10], correction["number"], new].append(
+                    (row, reference(row, claim)))
             else:
                 row["待复核"].append("更正未唯一对应可见且尚未更正的原金额")
             continue

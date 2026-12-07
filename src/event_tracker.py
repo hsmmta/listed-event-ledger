@@ -20,6 +20,7 @@ def main():
     batch.add_argument("id", type=int)
     output = batch.add_mutually_exclusive_group()
     output.add_argument("--changes", action="store_true", help="查看本批次的图谱事实与推理变化")
+    output.add_argument("--alerts", action="store_true", help="查看本批首次发现的预警、前后引句及待核原因")
     output.add_argument("--export", type=Path, help="将材料写入新 JSON 文件")
     show=cmd.add_parser("show")
     show.add_argument("--until",type=stamp)
@@ -54,6 +55,12 @@ def main():
                     print(json.dumps(batch_changes(db, args.id), ensure_ascii=False, indent=2))
                     return 0
                 record = batch_record(db, args.id)
+                if args.alerts:
+                    changes = batch_changes(db, args.id)
+                    result = dict(批次=args.id, 预警=record["预警"], 待核=changes.get("预警待核", []),
+                                  状态="已检查" if "预警待核" in changes else "该历史批次未运行预警")
+                    print(json.dumps(result, ensure_ascii=False, indent=2))
+                    return 0
                 if args.export:
                     with args.export.open("x", encoding="utf-8") as out:
                         json.dump(replay_payload(record), out, ensure_ascii=False, indent=2)

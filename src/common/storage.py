@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS intake_batches(
  id INTEGER PRIMARY KEY, received TEXT NOT NULL, origin TEXT NOT NULL, ontology TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_changes(
  batch_id INTEGER PRIMARY KEY REFERENCES intake_batches(id), report TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS alerts(
+ id TEXT PRIMARY KEY, batch_id INTEGER NOT NULL REFERENCES intake_batches(id),
+ company TEXT NOT NULL, matter TEXT NOT NULL, kind TEXT NOT NULL, new_doc TEXT NOT NULL,
+ previous_id TEXT REFERENCES alerts(id), detail TEXT NOT NULL,
+ UNIQUE(company,matter,kind,new_doc));
+CREATE INDEX IF NOT EXISTS alerts_batch ON alerts(batch_id);
 CREATE TABLE IF NOT EXISTS ontology_reviews(
  id INTEGER PRIMARY KEY, reviewed TEXT NOT NULL, reviewer TEXT NOT NULL, decision TEXT NOT NULL,
  reason TEXT NOT NULL, candidate TEXT NOT NULL, checks TEXT NOT NULL);

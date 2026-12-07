@@ -113,6 +113,8 @@ def ingest_batch(db, rows, *, only=None, origin="程序导入", outer_transactio
             except ValueError as exc:
                 changes = {"状态": "未计算", "原因": str(exc)}
         changes.update(批次=batch_id, 接收时间=received, 本体版本=ontology)
+        from src.verify.batch_alerts import save_batch_alerts
+        changes["预警待核"] = save_batch_alerts(db, batch_id, received) if counts["新增"] else []
         db.execute("INSERT INTO graph_changes VALUES(?,?)", (batch_id, json.dumps(changes, ensure_ascii=False)))
     return batch_id, counts, errors
 
@@ -141,7 +143,9 @@ def batch_record(db, batch_id):
     items = [dict(序号=i, 原始输入=json.loads(raw), 获取时间=t, 内容指纹=fp, 对照材料=doc,
                   对照指纹=prior, 处理结果=status, 原因=why)
              for i, raw, t, fp, doc, status, why, prior in entries]
-    return dict(批次=batch_id, 接收时间=batch[0], 入口=batch[1], 本体版本=batch[2], 明细=items)
+    from src.verify.batch_alerts import batch_alerts
+    return dict(批次=batch_id, 接收时间=batch[0], 入口=batch[1], 本体版本=batch[2],
+                明细=items, 预警=batch_alerts(db, batch_id))
 
 
 def replay_payload(record):

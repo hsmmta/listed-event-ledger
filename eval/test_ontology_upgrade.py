@@ -15,7 +15,7 @@ from src.common.replay import Replay
 from src.common.storage import initialize
 from src.graph.evidence import V, snapshot_graph
 from src.graph.upgrade import EXTENSION, candidate, review
-from src.ingest.materials import ingest_batch
+from src.ingest.materials import batch_record, ingest_batch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,3 +91,10 @@ class OntologyUpgrade(unittest.TestCase):
         self.assertEqual(2, len(list(snapshot_graph(self.db).subjects(RDF.type, V.ContractTerminationClaim))))
         self.assertTrue(self.db.execute("SELECT ontology FROM intake_batches WHERE id=?", (batch,)).fetchone()[0].startswith("V5.3"))
         self.assertTrue(isomorphic(before, Graph().parse(data=download(self.db, "before")[0], format="turtle")))
+        self.assertEqual(batch_record(self.db, batch)["预警"], [])
+        other = [dict(r, 编号=r["编号"] + "B", 正文=r["正文"].replace("ZS-501", "ZS-502")
+                      .replace("雨水回用", "水质监测")) for r in SAMPLE]
+        batch, _, _ = ingest_batch(self.db, other)
+        suspended, terminated = batch_record(self.db, batch)["预警"]
+        self.assertEqual(terminated["影响量"], "暂缓 → 终止")
+        self.assertEqual(terminated["上一条预警"], suspended["预警编号"])

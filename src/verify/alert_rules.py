@@ -21,6 +21,9 @@ def load_policy(path=DEFAULT_POLICY):
     policy = json.loads(Path(path).read_text("utf-8-sig"))
     if not policy["版本"]:
         raise ValueError("规则版本缺失")
+    companies = policy.get("关注公司", [])
+    if not isinstance(companies, list) or not all(isinstance(c, str) and c.strip() for c in companies):
+        raise ValueError("关注公司应为公司全称列表")
     for key in (STATUS, AMOUNT, FORECAST):
         rule = policy["规则"][key]
         if type(rule["启用"]) is not bool:

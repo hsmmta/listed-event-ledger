@@ -52,6 +52,9 @@ def first_available(db, rows, current, replay):
 
 def original_amount(row, ref, correction):
     old = CORRECTION.fullmatch(correction["引句"])["old"]
+    previous = CORRECTION.fullmatch(ref["引句"])
+    if previous and previous["new"] == old:
+        return "合同金额更正", ref
     for match in AMOUNT_FIELD.finditer(row["正文"], ref["起点"], ref["终点"]):
         role, number, unit = match.groups()
         if role == "合同金额" and number + unit == old:
