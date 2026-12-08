@@ -23,6 +23,7 @@ from src.common.storage import initialize, records, stamp
 from src.ingest.materials import batch_record, ingest_batch, replay_payload
 from src.verify.assessments import assessment_details
 from src.verify.amount_review import DEFAULT_DB, correct_amount
+from src.verify.alert_center import AlertConflict, act_on_alert, list_alerts
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -84,6 +85,19 @@ def make_server(db_path, port=0):
 
         def do_GET(self):
             url = urlsplit(self.path)
+            if url.path == "/alerts":
+                from app.alerts import alerts_page
+                try:
+                    with closing(sqlite3.connect(db_path)) as db:
+                        db.execute("BEGIN")
+                        page = alerts_page(db, parse_qs(url.query), token)
+                    return self.html_response(page.encode())
+                except LookupError:
+                    return self.html_response("当前截面找不到这条预警或证据。".encode(), 404)
+                except ValueError as exc:
+                    return self.html_response(escape(str(exc)).encode(), 400)
+            if url.path == "/assets/alerts.css":
+                return self.respond((ASSETS / "alerts.css").read_bytes(), "text/css; charset=utf-8")
             if url.path == "/page-review":
                 return self.page_review(parse_qs(url.query), execute=False)
             if url.path == "/collection":
@@ -140,6 +154,9 @@ def make_server(db_path, port=0):
                 db.execute("BEGIN")
                 try:
                     replay = Replay.parse(db, query)
+                    alert_scope = dict(replay.params())
+                    if cutoff:
+                        alert_scope["until"] = cutoff
                     cutoff = replay.cutoff(cutoff)
                 except ValueError:
                     return self.send_error(400, "Invalid replay scope")
@@ -155,11 +172,13 @@ def make_server(db_path, port=0):
                     return self.respond(json.dumps(payload, ensure_ascii=False).encode(), "application/json")
                 rows = records(db, cutoff, replay)
                 assessments = list(assessment_details(db, rows, replay))
+                alerts = list_alerts(db, alert_scope.get("until", ""), replay)
             scope = urlencode(dict(until=cutoff, **replay.params()))
             data = report(rows, cutoff, controls(token, cutoff, query.get("notice", [""])[0]) + brief_panel(rows, cutoff)
                           + research_form(rows, cutoff, token),
                           review_token=None if cutoff or replay.params() else token, interactive=True,
-                          assessments=assessments, review_url="/page-review?"+scope).encode()
+                          assessments=assessments, review_url="/page-review?"+scope,
+                          alert_url="/alerts" + ("?" + urlencode(alert_scope) if alert_scope else ""), alerts=alerts).encode()
             self.html_response(data)
 
         def page_review(self, form, execute):
@@ -236,7 +255,7 @@ def make_server(db_path, port=0):
             self.wfile.write(data)
 
         def do_POST(self):
-            if self.path not in ("/page-review", "/ask", "/import", "/amount-review", "/ontology", "/collection", "/collection/raw") and self.path not in EXAMPLES:
+            if self.path not in ("/alerts", "/page-review", "/ask", "/import", "/amount-review", "/ontology", "/collection", "/collection/raw") and self.path not in EXAMPLES:
                 return self.send_error(404)
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -247,6 +266,25 @@ def make_server(db_path, port=0):
             form = parse_qs(self.rfile.read(size).decode("utf-8", "replace"))
             if form.get("token") != [token]:
                 return self.send_error(403)
+            if self.path == "/alerts":
+                if any(key in form for key in ("until", "clock", "batch", "side")):
+                    return self.html_response("历史截面仅供回看，请回到当前工作库处理。".encode(), 400)
+                try:
+                    alert_id = form.get("id", [""])[0]
+                    revision = int(form.get("revision", [""])[0])
+                    with closing(sqlite3.connect(db_path)) as db:
+                        act_on_alert(db, alert_id, form.get("action", [""])[0], revision,
+                                     *(form.get(k, [""])[0] for k in ("reviewer", "reason", "document", "quote")))
+                except LookupError:
+                    return self.html_response("找不到这条预警。".encode(), 404)
+                except AlertConflict as exc:
+                    return self.html_response(escape(str(exc)).encode(), 409)
+                except ValueError as exc:
+                    return self.html_response(escape(str(exc)).encode(), 400)
+                self.send_response(303)
+                self.send_header("Location", "/alerts?" + urlencode({"id": alert_id}))
+                self.end_headers()
+                return
             if self.path == "/page-review":
                 return self.page_review(form, execute=True)
             if self.path == "/collection/raw":

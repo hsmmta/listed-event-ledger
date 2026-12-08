@@ -153,7 +153,8 @@ def entry(row, source_spans, candidate_ids, token=None, show_links=True):
     parts.append(marked_body(body, spans) + "</details></article>")
     return "".join(parts)
 
-def report(rows, cutoff, controls="", review_token=None, interactive=False, assessments=None, review_url="/page-review"):
+def report(rows, cutoff, controls="", review_token=None, interactive=False, assessments=None, review_url="/page-review",
+           alert_url="/alerts", alerts=()):
     groups, pending = timelines(rows)
     tasks = [row for row in rows if "金额复核" in row]
     review_summary = f"{len(pending)} 份待复核"
@@ -240,6 +241,7 @@ def report(rows, cutoff, controls="", review_token=None, interactive=False, asse
         parts.extend(entry(r, source_spans, candidate_ids, review_token) for r in pending)
         parts.append("</section>")
     if interactive:
-        return dashboard(rows, groups, pending, tasks, cutoff, controls, "\n".join(parts), summary, review_url)
+        return dashboard(rows, groups, pending, tasks, cutoff, controls, "\n".join(parts), summary,
+                         review_url, alert_url, alerts)
     prefix = ["<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>上市公司事项追踪</title><style>"+STYLE+"</style><h1>上市公司事项追踪</h1>", controls, summary]
     return "\n".join(prefix + parts)+"</html>"

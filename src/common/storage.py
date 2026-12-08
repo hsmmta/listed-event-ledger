@@ -33,6 +33,11 @@ CREATE TABLE IF NOT EXISTS alerts(
  previous_id TEXT REFERENCES alerts(id), detail TEXT NOT NULL,
  UNIQUE(company,matter,kind,new_doc));
 CREATE INDEX IF NOT EXISTS alerts_batch ON alerts(batch_id);
+CREATE TABLE IF NOT EXISTS alert_actions(
+ alert_id TEXT NOT NULL REFERENCES alerts(id), revision INTEGER NOT NULL,
+ action TEXT NOT NULL, actor TEXT NOT NULL, reason TEXT NOT NULL, acted TEXT NOT NULL,
+ last_batch INTEGER NOT NULL, evidence TEXT NOT NULL,
+ PRIMARY KEY(alert_id, revision));
 CREATE TABLE IF NOT EXISTS ontology_reviews(
  id INTEGER PRIMARY KEY, reviewed TEXT NOT NULL, reviewer TEXT NOT NULL, decision TEXT NOT NULL,
  reason TEXT NOT NULL, candidate TEXT NOT NULL, checks TEXT NOT NULL);

@@ -470,3 +470,9 @@ p[role=status]:not(:empty) {
 .relation-list { display:grid; gap:8px; }
 .relation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; background:#eff5f1; }
 .relation b { border:1px solid var(--line); border-radius:5px; padding:5px 9px; background:white; }
+.alert-summary { margin-bottom: 16px; }
+.alert-summary-title, .alert-shortcut { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.alert-summary-title { justify-content: space-between; }
+.alert-summary-title h2 { margin: 0; }
+.alert-shortcut { border-top: 1px solid var(--line); padding: 9px 0; }
+.alert-shortcut small { margin-left: auto; }
