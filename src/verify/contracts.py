@@ -1,6 +1,7 @@
 """在当前可见材料中匹配合同说法及明确指向原公告的金额更正。"""
 from collections import defaultdict
 from datetime import date
+from decimal import Decimal
 import re
 
 from src.link.resolve import number_field
@@ -15,6 +16,15 @@ CORRECTION = re.compile(
     r"(?P<new>[\d]+(?:\.\d+)?(?:亿元|万元|元))[。]?"
 )
 AMOUNT = re.compile(r"合同金额(?:约为|为|约|达)?\s*(\d+(?:\.\d+)?)\s*(亿元|万元|元)")
+
+
+def amount_key(text):
+    match = re.fullmatch(r"(\d+(?:,\d{3})*(?:\.\d+)?)(亿元|万元|元)", text)
+    if not match:
+        return None
+    value, unit = match.groups()
+    sign, digits, exponent = Decimal(value.replace(",", "")).as_tuple()
+    return Decimal((sign, digits, exponent + {"元": 0, "万元": 4, "亿元": 8}[unit]))
 
 
 def iso_day(value):
@@ -46,7 +56,7 @@ def verify(rows):
         published = row["发布时间"]
         correction = CORRECTION.fullmatch(row["正文"]) if official else None
         if correction:
-            key = (row["来源"], iso_day(correction["date"]), correction["number"], correction["old"])
+            key = (row["来源"], iso_day(correction["date"]), correction["number"], amount_key(correction["old"]))
             matches = originals[key]
             if len(matches) == 1 and key not in corrected and matches[0][1]["发布时间"] < published:
                 original, old_ref = matches[0]
@@ -62,7 +72,7 @@ def verify(rows):
                 row["核验"].append(relation("金额更正", f"原披露 {correction['old']}，本次更正为 {new}",
                                            old_ref, reference(row, claim)))
                 corrected.add(key)
-                originals[row["来源"], published[:10], correction["number"], new].append(
+                originals[row["来源"], published[:10], correction["number"], amount_key(new)].append(
                     (row, reference(row, claim)))
             else:
                 row["待复核"].append("更正未唯一对应可见且尚未更正的原金额")
@@ -97,6 +107,6 @@ def verify(rows):
                 if review and review["原句"] == quote:
                     amounts = [(a["数值"], a["单位"]) for a in row["金额"]] if review["记录"] else []
                 if number and not issue and len(amounts) == 1:
-                    key = (row["来源"], published[:10], number, "".join(amounts[0]))
+                    key = (row["来源"], published[:10], number, amount_key("".join(amounts[0])))
                     originals[key].append((row, ref))
     return rows

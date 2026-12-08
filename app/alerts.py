@@ -1,5 +1,7 @@
 """预警列表、原文对照和人工处置页面。"""
 from html import escape
+import json
+import re
 from urllib.parse import urlencode
 
 from src.common.replay import Replay
@@ -60,19 +62,41 @@ def ledger(items, scope):
 
 
 def evidence_card(fact, label, anchor):
+    page = f" · 第{fact['页码']}页" if type(fact.get("页码")) is int else ""
     return (f'<article class="fact"><small>{label} · {escape(fact["阶段"])}</small>'
             f'<h3>{escape(quantity(fact))}</h3><blockquote>{escape(fact["引文"])}</blockquote>'
             f'<p>{escape(fact["来源"])} · {escape(fact["材料"])}<br>{escape(fact["披露时间"])}</p>'
-            f'<a href="#{anchor}">定位公告原文</a></article>')
+            f'<a href="#{anchor}">定位公告原文{page}</a></article>')
 
 
-def source(db, key, quote, start, end, anchor):
+def public_pdf(db, key, page):
+    if type(page) is not int:
+        return ""
+    record = db.execute("SELECT payload FROM intake_items WHERE matched_id=? AND status='新增' LIMIT 1",
+                        (key,)).fetchone()
+    if not record:
+        return ""
+    payload = json.loads(record[0])
+    entry = payload.get("公开原件")
+    if not isinstance(entry, dict):
+        return ""
+    url = entry.get("来源地址")
+    if not isinstance(url, str) or not re.fullmatch(
+            r"https://static\.cninfo\.com\.cn/finalpage/[0-9-]+/[0-9]+\.PDF", url):
+        return ""
+    return (f'<p>公告编号 {escape(str(entry.get("公告编号", "")))} · '
+            f'<a href="{escape(url)}#page={page}">查看公开 PDF 第{page}页</a><br>'
+            f'本地原件 {escape(str(entry.get("PDF", "")))}<br>'
+            f'{escape(str(payload.get("时间口径", "")))}</p>')
+
+
+def source(db, key, quote, start, end, anchor, page=None):
     row = db.execute("SELECT body,source,published FROM documents WHERE id=?", (key,)).fetchone()
     if not row or row[0][start:end] != quote:
         return f'<p id="{anchor}">{escape(key)} 的引文位置待核。</p>'
     body, publisher, published = row
     return (f'<article class="source"><h3>{escape(key)} · {escape(publisher)}</h3><small>{escape(published)}</small>'
-            f'<p>{escape(body[:start])}<mark id="{anchor}">{escape(body[start:end])}</mark>'
+            f'{public_pdf(db, key, page)}<p>{escape(body[:start])}<mark id="{anchor}">{escape(body[start:end])}</mark>'
             f'{escape(body[end:])}</p></article>')
 
 
@@ -98,7 +122,7 @@ def actions(a, token):
 def detail(db, a, scope, token):
     facts = ((a["前事实"], "前次披露", "source-old"), (a["后事实"], "本次披露", "source-new"))
     cards = "".join(evidence_card(*item) for item in facts)
-    texts = [source(db, f["材料"], f["引文"], f["起点"], f["终点"], anchor) for f, _, anchor in facts]
+    texts = [source(db, f["材料"], f["引文"], f["起点"], f["终点"], anchor, f.get("页码")) for f, _, anchor in facts]
     parts = [f'<p><a href="{link(scope)}">← 返回预警列表</a></p>',
              f'<h1>{escape(a["公司"])} · {escape(a["规则"])}</h1>',
              f'<p><span class="badge">{escape(a["状态"])}</span>　{escape(a["级别"])}'

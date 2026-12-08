@@ -10,12 +10,15 @@ from src.common.replay import Replay
 from src.common.storage import records
 from src.extract.termination import evidence
 from src.verify.alert_rules import AMOUNT, FORECAST, STATUS, evaluate, load_policy
+from src.verify.contracts import CORRECTION, amount_key
 
 
 def fact(row, quote, stage, matter, **values):
     text = quote.get("原句", quote.get("引句"))
     if not text or row["正文"][quote["起点"]:quote["终点"]] != text:
         raise ValueError(f'{row["编号"]} 的预警引句无法定位')
+    if "页码" in quote:
+        values["页码"] = quote["页码"]
     return dict(公司=row["公司"], 事项=matter, 材料=row["编号"], 来源=row["来源"],
                 来源性质=row["材料性质"], 归属已确认=True, 披露时间=row["发布时间"],
                 引文=text, 起点=quote["起点"], 终点=quote["终点"], 阶段=stage, **values)
@@ -108,15 +111,29 @@ def save_batch_alerts(db, batch, received):
     policy = load_policy()
     enabled = bool(db.execute("SELECT 1 FROM ontology_release WHERE version='V5.3'").fetchone())
     before, old_pending = decisions(records(db, "", Replay(batch=batch, side="before")), policy, enabled)
-    after, pending = decisions(records(db, ""), policy, enabled)
+    rows = records(db, "")
+    after, pending = decisions(rows, policy, enabled)
+    # 等值换算会生成核验关系，但没有独立预警。沿已核实的等值披露回到前次变动。
+    equivalent_to = {}
+    for row in rows:
+        for link in row["核验"]:
+            if link["关系"] == "金额更正":
+                old_ref, new_ref = link["依据"]
+                correction = CORRECTION.fullmatch(new_ref["引句"])
+                if correction and amount_key(correction["old"]) == amount_key(correction["new"]):
+                    equivalent_to[new_ref["材料"]] = old_ref["材料"]
     discovered = datetime.now(timezone(timedelta(hours=8))).isoformat(sep=" ", timespec="milliseconds")
     for key, alert in sorted(after.items(), key=lambda item: item[1]["后事实"]["披露时间"]):
         if key in before:
             continue
         company, matter, kind = alert["公司"], alert["事项"], alert["规则"]
         old, new = alert["前事实"], alert["后事实"]
+        predecessor = old["材料"]
+        if kind == AMOUNT:
+            while predecessor in equivalent_to:
+                predecessor = equivalent_to[predecessor]
         prior = db.execute("SELECT id FROM alerts WHERE company=? AND matter=? AND kind=? AND new_doc=?",
-                           (company, matter, kind, old["材料"])).fetchone()
+                           (company, matter, kind, predecessor)).fetchone()
         previous = prior[0] if prior else None
         detail = dict(alert, 预警编号=key, 上一条预警=previous, 批次=batch,
                       接收时间=received, 发现时间=discovered, 披露时间=new["披露时间"])

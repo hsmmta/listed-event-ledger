@@ -2,7 +2,7 @@
 from src.common.replay import Replay
 from src.common.storage import records
 from src.extract.contracts import AMOUNT_FIELD
-from src.verify.contracts import CORRECTION
+from src.verify.contracts import CORRECTION, amount_key
 
 
 # 规则匹配由 verify.contracts 完成。这里将同一核验结果连接到图中确切的说法。
@@ -51,16 +51,16 @@ def first_available(db, rows, current, replay):
 
 
 def original_amount(row, ref, correction):
-    old = CORRECTION.fullmatch(correction["引句"])["old"]
+    old = amount_key(CORRECTION.fullmatch(correction["引句"])["old"])
     previous = CORRECTION.fullmatch(ref["引句"])
-    if previous and previous["new"] == old:
+    if previous and amount_key(previous["new"]) == old:
         return "合同金额更正", ref
     for match in AMOUNT_FIELD.finditer(row["正文"], ref["起点"], ref["终点"]):
         role, number, unit = match.groups()
-        if role == "合同金额" and number + unit == old:
+        if role == "合同金额" and amount_key(number + unit) == old:
             return role, dict(ref, 起点=match.start(), 终点=match.end(), 引句=match[0])
     review = row.get("金额复核")
-    if review and review["记录"] and review["记录"][-1]["新值"] == old:
+    if review and review["记录"] and amount_key(review["记录"][-1]["新值"]) == old:
         return "复核合同金额", ref
     raise ValueError(f'{row["编号"]} 缺少与更正对应的原金额说法')
 

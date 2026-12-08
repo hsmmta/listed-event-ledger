@@ -48,7 +48,7 @@ def import_row(db, row):
     matched = db.execute("SELECT id FROM documents WHERE fingerprint=?", (fp,)).fetchone()
     if matched:
         return "重复", fp, matched[0], ""
-    result = extract_earnings(source, body) or extract(source, body)
+    result = extract_earnings(source, body, row.get("位置映射")) or extract(source, body)
     db.execute("INSERT INTO documents VALUES(?,?,?,?,?,?)",
                (key, published, source, body, fp, json.dumps(result, ensure_ascii=False)))
     link_document(db, key, result)

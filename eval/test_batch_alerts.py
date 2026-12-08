@@ -38,7 +38,7 @@ class BatchAlerts(unittest.TestCase):
         self.assertEqual(first["接收时间"], record["接收时间"])
         self.assertGreaterEqual(first["发现时间"], record["接收时间"])
         self.assertEqual(first["披露时间"], self.new["发布时间"])
-        self.assertEqual(first["版本"], "demo-1")
+        self.assertEqual(first["版本"], "demo-2")
         self.db.close()
         self.connect()
         self.assertEqual(self.put(*replay_payload(record)["材料"], dict(self.new, 编号="别名"))["预警"], [])
@@ -63,6 +63,22 @@ class BatchAlerts(unittest.TestCase):
         self.assertEqual({r["材料"] for r in pending}, {"T74", "错主体", "转述"})
         alert, = self.put(self.old)["预警"]
         self.assertEqual(alert["依据"], ["T73", "T74"])
+
+    def test_cross_unit_signature_quote_in_graph(self):
+        correction = dict(self.new, 正文=self.new["正文"].replace("735万元", "7350000元"))
+        batch = self.put(self.old, correction)
+        alert, = batch["预警"]
+        self.assertEqual(alert["变动百分比"], "-4.08")
+        changes = batch_changes(self.db, batch["批次"])
+        self.assertEqual(changes["状态"], "已比较")
+        judgment, = changes["新增"]["核验判断"]
+        self.assertEqual(judgment["依据"][0]["引句"], "合同金额为735万元")
+
+    def test_development_contract_trial(self):
+        from eval.contract_alert_trial import run
+        result = run(self.db)
+        self.assertTrue(result["通过"], (result["指标"], result["检查"]))
+        self.assertEqual((result["指标"]["实报"], len(result["原件定位"])), (2, 4))
 
     def test_forecast_and_status_follow_approved_scope(self):
         alerts = self.put(*sample("来源与业绩"), *sample("V5.3-合同终止"))["预警"]
